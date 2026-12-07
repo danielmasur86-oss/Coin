@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Złota Zatoka</title>
-<meta name="claude:search" content="Złota Zatoka is a 3D open-world city game played in the browser: walk the streets, take any car, drive through traffic, run from the police and finish missions for cash. Low-poly sunset city with a garage, hospital, police station, minimap and touch controls. A sandbox crime-driving game in the style of classic open-world action games.">
+<meta name="claude:search" content="Złota Zatoka is a top-down open-world city game played in the browser, seen from high above like the classic 90s crime-driving games: walk the streets, take any car, drive through traffic, run from the police and finish missions for cash. Low-poly sunset city with a garage, hospital, police station, minimap and touch controls. A sandbox crime-driving game in the style of classic open-world action games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -32,7 +32,7 @@ canvas#g{position:fixed;inset:0;width:100%;height:100%;display:block}
 #map{width:100%;height:100%;display:block}
 #hpcar{left:16px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 160px);width:142px;height:6px;background:rgba(0,0,0,.6);display:none}
 #hpcar i{display:block;height:100%;background:var(--org);width:100%}
-#dist{left:0;right:0;top:28%;text-align:center;font:44px Anton,Impact,sans-serif;color:#ffd84a;opacity:0;transition:opacity .4s;-webkit-text-stroke:1px #000}
+#dist{left:0;right:0;top:40%;text-align:center;font:44px Anton,Impact,sans-serif;color:#ffd84a;opacity:0;transition:opacity .4s;-webkit-text-stroke:1px #000}
 #msg{left:50%;transform:translateX(-50%);top:max(64px,calc(env(safe-area-inset-top) + 56px));width:min(560px,90vw);text-align:center;font:700 18px Barlow;background:rgba(10,30,34,.72);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .3s;text-shadow:none}
 #timer{left:50%;transform:translateX(-50%);top:max(14px,env(safe-area-inset-top));font:30px Anton,Impact,sans-serif;color:#ffd84a;display:none}
 #speed{right:16px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 4px);font:40px/1 Anton,Impact,sans-serif;display:none;text-align:right}
@@ -93,7 +93,7 @@ canvas#g{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="title"><div class="sun"></div><div class="sky" id="sky"></div>
 <div class="card"><h1>ZŁOTA<br>ZATOKA</h1><p class="sub">Miasto o zachodzie słońca. Twoje auta, twoje zasady.</p>
 <button id="play">GRAJ</button><div id="load">Ładowanie miasta…</div>
-<div class="ctl" id="ctl"><b>WASD / strzałki</b><span>chodzenie i jazda</span><b>Mysz</b><span>rozglądanie się (kliknij w grę; Esc zwalnia kursor)</span><b>E lub F</b><span>wsiądź / wysiądź z auta</span><b>Lewy przycisk / Ctrl</b><span>strzał z pistoletu</span><b>Spacja</b><span>skok / hamulec ręczny</span><b>Shift</b><span>sprint</span><b>Żółte kręgi</b><span>misje · fioletowy krąg: lakiernia</span></div>
+<div class="ctl" id="ctl"><b>WASD / strzałki</b><span>chodzenie i jazda</span><b>W auta: ↑ ↓</b><span>gaz / hamulec, ← → skręt</span><b>E lub F</b><span>wsiądź / wysiądź z auta</span><b>Klik myszą / Ctrl</b><span>strzał (celujesz kursorem)</span><b>Spacja</b><span>skok / hamulec ręczny</span><b>Shift</b><span>sprint</span><b>Żółte kręgi</b><span>misje · fioletowy krąg: lakiernia</span></div>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -101,7 +101,7 @@ canvas#g{position:fixed;inset:0;width:100%;height:100%;display:block}
 const $=id=>document.getElementById(id);
 const sky=$('sky');sky.innerHTML=[60,90,40,120,75,100,55,85,30,70].map(h=>`<i style="height:${h}px"></i>`).join('');
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
-if(isTouch){document.body.classList.add('touch');$('ctl').innerHTML='<b>Lewy kciuk</b><span>joystick: chodzenie i jazda</span><b>Prawa strona</b><span>przeciągnij, by się rozejrzeć</span><b>WSIĄDŹ</b><span>wsiądź / wysiądź z auta</span><b>STRZAŁ · SKOK</b><span>pistolet · skok lub ręczny</span><b>Żółte kręgi</b><span>misje · fioletowy krąg: lakiernia</span>'}
+if(isTouch){document.body.classList.add('touch');$('ctl').innerHTML='<b>Lewy kciuk</b><span>joystick: chodzenie i jazda</span><b>W aucie</b><span>joystick góra/dół: gaz, lewo/prawo: skręt</span><b>WSIĄDŹ</b><span>wsiądź / wysiądź z auta</span><b>STRZAŁ · SKOK</b><span>pistolet · skok lub ręczny</span><b>Żółte kręgi</b><span>misje · fioletowy krąg: lakiernia</span>'}
 if(typeof THREE==='undefined'){$('load').textContent='Nie udało się wczytać silnika 3D. Odśwież stronę.';throw 0}
 $('load').textContent='Miasto gotowe.';
 const V3=THREE.Vector3;
@@ -118,11 +118,11 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.5:2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
 const SKY=0xf6a25e;scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(0xf2a066,90,300);
-const camera=new THREE.PerspectiveCamera(62,1,0.3,600);
+const camera=new THREE.PerspectiveCamera(50,1,1,400);camera.up.set(0,0,-1);
 scene.add(new THREE.HemisphereLight(0xffd9b0,0x3a4d5c,0.75));
 const sun=new THREE.DirectionalLight(0xffc27a,1.05);sun.castShadow=true;
 sun.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);
-Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:260});sun.shadow.bias=-0.0008;
+Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:1,far:260});sun.shadow.bias=-0.0008;
 scene.add(sun,sun.target);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
@@ -189,21 +189,22 @@ for(const col of blocks)for(const b of col){
     continue}
   const s=b.solid,sw2=s.x1-s.x0,sd=s.z1-s.z0;
   const centerDist=Math.hypot(cx-WORLD*.7,cz-WORLD*.3);
-  const tall=b.type==='build'?Math.max(1,3.2-centerDist/90):0.6;
+  const tall=b.type==='build'?Math.max(1,2.2-centerDist/120):0.6;const H=(a,c)=>clamp(R(a,c)*tall*.4,3.5,12);
   const addB=(x0,x1,z0,z1,h)=>{const g=bldGeo(x1-x0,h,z1-z0);const m=new THREE.Mesh(g,[...Array(6)].map((_,f)=>f===2||f===3?roofMat:null));
     const wm=pick(wallMats);m.material=m.material.map(x=>x||wm);m.position.set((x0+x1)/2,h/2+.3,(z0+z1)/2);m.castShadow=m.receiveShadow=true;scene.add(m);
     if(rnd()<.6){const ac=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.4,2),M(0xa9a9a9));ac.position.set(m.position.x+R(-3,3),h+1,m.position.z+R(-3,3));ac.castShadow=true;scene.add(ac)}
     return m};
   if(b.type!=='build'){
-    addB(s.x0,s.x1,s.z0,s.z1,b.type==='hospital'?22:b.type==='police'?14:9);
+    const bh=b.type==='hospital'?10:b.type==='police'?8:6;addB(s.x0,s.x1,s.z0,s.z1,bh);
     const label={garage:['LAKIERNIA','#2a1530','#ffd84a'],hospital:['SZPITAL','#ffffff','#d22'],police:['POLICJA','#13306b','#ffffff']}[b.type];
     const sg=new THREE.Mesh(new THREE.PlaneGeometry(16,4),new THREE.MeshBasicMaterial({map:signTex(...label)}));sg.position.set(cx,b.type==='garage'?7:8,s.z0-.06);sg.rotation.y=Math.PI;scene.add(sg);
+    {const rs=new THREE.Mesh(new THREE.PlaneGeometry(30,7.5),new THREE.MeshBasicMaterial({map:signTex(...label)}));rs.rotation.x=-Math.PI/2;rs.position.set(cx,bh+.35,cz);scene.add(rs)}
     if(b.type==='garage'){const door=new THREE.Mesh(new THREE.PlaneGeometry(10,5),M(0x2b2b2b));door.position.set(cx,2.8,s.z0-.05);door.rotation.y=Math.PI;scene.add(door)}
     continue}
   const split=rnd();
-  if(split<.25)addB(s.x0,s.x1,s.z0,s.z1,R(18,40)*tall);
-  else if(split<.6){const m=s.x0+sw2*R(.35,.65);addB(s.x0,m-.5,s.z0,s.z1,R(8,26)*tall);addB(m+.5,s.x1,s.z0,s.z1,R(8,30)*tall)}
-  else{const mx=s.x0+sw2/2,mz=s.z0+sd/2;addB(s.x0,mx-.5,s.z0,mz-.5,R(7,24)*tall);addB(mx+.5,s.x1,s.z0,mz-.5,R(7,28)*tall);addB(s.x0,mx-.5,mz+.5,s.z1,R(7,22)*tall);addB(mx+.5,s.x1,mz+.5,s.z1,R(7,34)*tall)}
+  if(split<.25)addB(s.x0,s.x1,s.z0,s.z1,H(18,40));
+  else if(split<.6){const m=s.x0+sw2*R(.35,.65);addB(s.x0,m-.5,s.z0,s.z1,H(8,26));addB(m+.5,s.x1,s.z0,s.z1,H(8,30))}
+  else{const mx=s.x0+sw2/2,mz=s.z0+sd/2;addB(s.x0,mx-.5,s.z0,mz-.5,H(7,24));addB(mx+.5,s.x1,s.z0,mz-.5,H(7,28));addB(s.x0,mx-.5,mz+.5,s.z1,H(7,22));addB(mx+.5,s.x1,mz+.5,s.z1,H(7,34))}
 }
 // lane markings & zebra crossings (instanced)
 {const dash=new THREE.PlaneGeometry(.25,3);const dm=new THREE.MeshBasicMaterial({color:0xf3e7c4});const segs=[];
@@ -239,7 +240,7 @@ function makePerson(shirt,pants,skin=pick(skins),hat){const g=new THREE.Group();
   const sl=new THREE.Mesh(new THREE.BoxGeometry(.2,.26,.2),sm);sl.position.y=-.12;aL.add(sl);const sr=sl.clone();aR.add(sr);
   const lL=limb(.24,.86,pm,-.16,.86),lR=limb(.24,.86,pm,.16,.86);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true});
-  g.userData={aL,aR,lL,lR,phase:0};return g}
+  g.scale.setScalar(1.6);g.userData={aL,aR,lL,lR,phase:0};return g}
 function animPerson(g,speed,dt){const u=g.userData;u.phase+=dt*speed*3.2;const s=Math.sin(u.phase)*Math.min(1,speed/2)*.8;u.lL.rotation.x=s;u.lR.rotation.x=-s;u.aL.rotation.x=-s;u.aR.rotation.x=s}
 
 /* ---------- cars ---------- */
@@ -279,7 +280,7 @@ function spawnPed(ped,far){let b;for(let t=0;t<30;t++){b=blocks[Math.floor(rnd()
 
 /* ---------- player ---------- */
 const player={pos:new V3(232,0.3,228),vy:0,yaw:0,hp:100,money:250,car:null,ground:true,mesh:makePerson(0xff7a2f,0x2a3b5c,0xc68e5f,0x1a1a1a),shootCd:0,clip:12,reload:0,stun:0,dead:false};
-scene.add(player.mesh);
+scene.add(player.mesh);{const pr=new THREE.Mesh(new THREE.RingGeometry(.7,.95,20),new THREE.MeshBasicMaterial({color:0xffd84a,transparent:true,opacity:.9}));pr.rotation.x=-Math.PI/2;pr.position.y=.05/1.6;pr.scale.setScalar(1/1.6);player.mesh.add(pr)}
 for(let k=0;k<44;k++){const m=makePerson(pick([0x2e5eaa,0xd7263d,0xf4c430,0x1b998b,0xffffff,0x6b2d5c,0x8bc34a,0xff9db0]),pick([0x2a3b5c,0x333333,0x8a7a5a,0x5a3a2a]));scene.add(m);const p={mesh:m};spawnPed(p,false);peds.push(p)}
 // a car waiting next to the start
 {const c=spawnCar({color:0xd7263d});c.mode='free';c.pos.set(238,0,219.6);c.h=Math.PI/2}
@@ -377,17 +378,12 @@ function drawMap(){const W=300,c=W/2,s=1.45;const px=player.car?player.car.pos.x
 const keys={};let ix=0,iy=0,fireHeld=false,mouseFire=false,jumpHeld=false,camYaw=Math.PI/2,camPitch=.32,lastLook=-9;
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'||e.code==='KeyF')toggleCar();if(e.code==='KeyH')beep(330,.3,'square',.08);if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false});
-let drag=null,locked=false;
-canvas.addEventListener('pointerdown',e=>{if(!started)return;
-  if(e.pointerType==='mouse'){if(!locked&&canvas.requestPointerLock){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}
-    if(e.button===0&&locked)mouseFire=true;drag={x:e.clientX,y:e.clientY,id:e.pointerId,mouse:true}}
-  else if(!drag)drag={x:e.clientX,y:e.clientY,id:e.pointerId}});
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;if(!locked)mouseFire=false});
-addEventListener('mousemove',e=>{if(locked){camYaw-=e.movementX*.0035;camPitch=clamp(camPitch+e.movementY*.003,.05,1.1);lastLook=now}});
-addEventListener('pointermove',e=>{if(locked||!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
-  camYaw-=dx*.006;camPitch=clamp(camPitch+dy*.004,.05,1.1);lastLook=now});
-addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)drag=null;if(e.pointerType==='mouse'&&e.button===0)mouseFire=false});
-addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id)drag=null});
+const mouseNdc=new THREE.Vector2(),ray=new THREE.Raycaster(),gplane=new THREE.Plane(new V3(0,1,0),0);let hasMouse=false;
+canvas.addEventListener('pointerdown',e=>{if(!started||e.pointerType!=='mouse')return;hasMouse=true;setMouse(e);if(e.button===0)mouseFire=true});
+function setMouse(e){mouseNdc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1)}
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){hasMouse=true;setMouse(e)}});
+addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.button===0)mouseFire=false});
+function mouseGround(){ray.setFromCamera(mouseNdc,camera);const q=new V3();return ray.ray.intersectPlane(gplane,q)?q:null}
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 // joystick
 const joy=$('joy'),kb=$('knobBase'),knob=$('knob');let jid=null,jx=0,jy=0,jcx=0,jcy=0;
@@ -412,10 +408,10 @@ function nearestPolice(){let d=1e9;for(const c of cars)if(c.police&&!c.dead)d=Ma
 
 /* ---------- shooting ---------- */
 function shoot(){if(player.reload>0||player.shootCd>0)return;player.shootCd=.28;player.clip--;if(player.clip<=0){player.reload=1.3;player.clip=12}
-  const dir=new V3(Math.sin(camYaw),0,Math.cos(camYaw));player.yaw=camYaw;
+  const dir=new V3(Math.sin(player.yaw),0,Math.cos(player.yaw));
   const from=player.pos.clone();from.y=1.45;const muzzle=from.clone().addScaledVector(dir,.7);
   let best=null,bd=50;
-  const test=(p,r,obj)=>{const to=new V3(p.x-from.x,0,p.z-from.z);const along=to.dot(dir);if(along<0||along>bd)return;const perp=Math.hypot(to.x-dir.x*along,to.z-dir.z*along);if(perp<r+along*.06&&lineClear(from,p)){bd=along;best=obj}};
+  const test=(p,r,obj)=>{const to=new V3(p.x-from.x,0,p.z-from.z);const along=to.dot(dir);if(along<0||along>bd)return;const perp=Math.hypot(to.x-dir.x*along,to.z-dir.z*along);if(perp<r+.6+along*.1&&lineClear(from,p)){bd=along;best=obj}};
   peds.forEach(p=>{if(p.state!=='down')test(p.mesh.position,.6,{ped:p})});cars.forEach(c=>{if(!c.dead&&c!==player.car)test(c.pos,2,{car:c})});
   let end=from.clone().addScaledVector(dir,bd);
   if(!best){for(let t=2;t<50;t+=1.5){const q=from.clone().addScaledVector(dir,t);if(insideSolid(q.x,q.z)){end=q;break}}}
@@ -423,7 +419,7 @@ function shoot(){if(player.reload>0||player.shootCd>0)return;player.shootCd=.28;
   if(best&&best.ped){knock(best.ped,dir.clone().multiplyScalar(4));crime(nearestPolice()<60?2:1)}
   if(best&&best.car){const c=best.car;c.hp-=26;if(c.police)crime(1);else if(c.mode==='ai'){c.mode='free'}if(c.hp<=0)wreck(c)}
   peds.forEach(p=>{if(p.state==='walk'&&p.mesh.position.distanceTo(player.pos)<40)p.panic=10})}
-function knock(p,v){if(p.state==='down')return;p.state='down';p.t=0;p.vel.copy(v);p.vel.y=Math.min(6,2+v.length()*.3);noise(.15,500,.4);
+function knock(p,v){if(p.state==='down')return;p.state='down';p.t=0;p.vel.copy(v);p.vel.y=Math.min(6,2+v.length()*.3);splat(p.mesh.position.x,p.mesh.position.z);noise(.15,500,.4);
   if(rnd()<.6)addCash(p.mesh.position.x,p.mesh.position.z,pick([10,20,40]),true)}
 function wreck(c){if(c.dead)return;c.dead=true;c.hp=0;c.bodyMat.color.set(0x1d1d1d);boom(c.pos);
   if(c===player.car){player.hp-=60;toggleCar()}
@@ -431,6 +427,14 @@ function wreck(c){if(c.dead)return;c.dead=true;c.hp=0;c.bodyMat.color.set(0x1d1d
   peds.forEach(p=>{if(p.mesh.position.distanceTo(c.pos)<6)knock(p,p.mesh.position.clone().sub(c.pos).setY(0).normalize().multiplyScalar(8))});
   cars.forEach(o=>{if(o!==c&&!o.dead&&o.pos.distanceTo(c.pos)<5){o.hp-=40;if(o.hp<=0)setTimeout(()=>wreck(o),300)}});
   if(c.police)crime(1);c.mode='free';c.vel.multiplyScalar(.2);c.deadT=0}
+
+/* ---------- skid marks & splats ---------- */
+const SK=700,skid=new THREE.InstancedMesh(new THREE.PlaneGeometry(.32,.9),new THREE.MeshBasicMaterial({color:0x111111,transparent:true,opacity:.55,depthWrite:false}),SK);
+{const o=new THREE.Object3D();o.scale.setScalar(0);o.updateMatrix();for(let i=0;i<SK;i++)skid.setMatrixAt(i,o.matrix)}scene.add(skid);let skI=0;const skO=new THREE.Object3D();
+function skidMark(c){for(const sx of[-.85,.85]){const x=c.pos.x+Math.sin(c.h)*-1.4+Math.cos(c.h)*sx*-1,z=c.pos.z+Math.cos(c.h)*-1.4-Math.sin(c.h)*sx*-1;
+  skO.position.set(x,.03,z);skO.rotation.set(-Math.PI/2,0,c.h);skO.scale.setScalar(1);skO.updateMatrix();skid.setMatrixAt(skI,skO.matrix);skI=(skI+1)%SK}skid.instanceMatrix.needsUpdate=true}
+const splats=[];const splatMat=new THREE.MeshBasicMaterial({color:0x9b1020,transparent:true,opacity:.8,depthWrite:false});
+function splat(x,z){const m=new THREE.Mesh(new THREE.CircleGeometry(R(.8,1.4),7),splatMat);m.rotation.x=-Math.PI/2;m.position.set(x,.32,z);scene.add(m);splats.push(m);if(splats.length>40)scene.remove(splats.shift())}
 
 /* ---------- car physics ---------- */
 function drive(c,thr,steer,brake,dt){const f=new V3(Math.sin(c.h),0,Math.cos(c.h)),r=new V3(-f.z,0,f.x);
@@ -446,6 +450,7 @@ function drive(c,thr,steer,brake,dt){const f=new V3(Math.sin(c.h),0,Math.cos(c.h
   const nf=new V3(Math.sin(c.h),0,Math.cos(c.h)),nr=new V3(-nf.z,0,nf.x);
   c.vel.copy(nf.multiplyScalar(vf)).addScaledVector(nr,vl);
   c.pos.addScaledVector(c.vel,dt);
+  if((Math.abs(vl)>3.5||(brake&&Math.abs(vf)>7))&&(c.skT=(c.skT||0)+dt)>.03){c.skT=0;skidMark(c)}
   const hit=pushOut(c.pos,2.1);if(hit){const n=new V3(hit.x,0,hit.z);const vn=c.vel.dot(n);if(vn<0){const imp=-vn;c.vel.addScaledVector(n,-vn*1.35);c.vel.multiplyScalar(.75);if(imp>7){c.hp-=imp*.9;if(c===player.car)noise(.25,300,Math.min(.6,imp/30));if(c.hp<=0)wreck(c)}}}
   return vf}
 
@@ -523,7 +528,7 @@ function updPlayer(dt){const P=player;
   let sp=(keys.ShiftLeft||keys.ShiftRight||(isTouch&&L>.95))?7.5:4.2;
   if(P.stun>0){P.stun-=dt;sp=0}
   if(L>.05){mv.normalize();P.pos.addScaledVector(mv,sp*L*dt);P.yaw+=angDiff(P.yaw,Math.atan2(mv.x,mv.z))*Math.min(1,dt*12)}
-  if(fireHeld){P.yaw=camYaw;shoot()}
+  if(fireHeld){if(mouseFire){const q=mouseGround();if(q)P.yaw=Math.atan2(q.x-P.pos.x,q.z-P.pos.z)}shoot()}
   if((keys.Space||jumpHeld)&&P.ground){P.vy=6.5;P.ground=false}
   P.vy-=20*dt;P.pos.y+=P.vy*dt;const floor=.3;if(P.pos.y<=floor){P.pos.y=floor;P.vy=0;P.ground=true}
   pushOut(P.pos,.45);
@@ -579,15 +584,14 @@ function busted(){const P=player;P.dead=true;bustT=0;if(mission)endMission(false
 
 /* ---------- camera ---------- */
 const camPos=new V3(),tmp=new V3();
-function updCam(dt){const P=player,c=P.car;const tgt=c?c.pos.clone().setY(1.6):P.pos.clone().setY(P.pos.y+1.5);
-  if(c&&now-lastLook>1.6&&c.vel.length()>2){const vf=c.vel.dot(new V3(Math.sin(c.h),0,Math.cos(c.h)));if(vf>-1)camYaw+=angDiff(camYaw,c.h)*Math.min(1,dt*2.6)}
-  const dist=c?10.5:6.2,pitch=c?Math.max(.18,camPitch*.8):camPitch;
-  const back=new V3(-Math.sin(camYaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(camYaw)*Math.cos(pitch));
-  let dd=dist;for(let t=1.5;t<=dist;t+=.5){tmp.copy(tgt).addScaledVector(back,t);if(insideSolid(tmp.x,tmp.z,.4)){dd=t-.6;break}}
-  const want=tgt.clone().addScaledVector(back,dd);if(want.y<.6)want.y=.6;
-  camPos.lerp(want,1-Math.exp(-dt*(c?7:12)));camera.position.copy(camPos);camera.lookAt(tgt.x,tgt.y+(c?.6:.4),tgt.z);
-  camera.fov+=((c?62+Math.min(14,c.vel.length()*.45):62)-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();
-  sun.position.set(tgt.x-60,90,tgt.z-40);sun.target.position.set(tgt.x,0,tgt.z)}
+let camH=30;
+function updCam(dt){const P=player,c=P.car;camYaw=Math.PI;
+  const tgt=c?c.pos.clone():P.pos.clone();
+  if(c){tgt.x+=c.vel.x*.45;tgt.z+=c.vel.z*.45}
+  const wantH=((c?46+Math.min(34,c.vel.length()*1.2):(started?38:70)))*(camera.aspect<1?1.3:1);camH+=(wantH-camH)*Math.min(1,dt*1.6);
+  camPos.x+=(tgt.x-camPos.x)*Math.min(1,dt*6);camPos.z+=(tgt.z-camPos.z)*Math.min(1,dt*6);
+  camera.position.set(camPos.x,camH,camPos.z+.01);camera.lookAt(camPos.x,0,camPos.z);
+  sun.position.set(camPos.x-50,90,camPos.z-35);sun.target.position.set(camPos.x,0,camPos.z)}
 
 /* ---------- HUD update ---------- */
 let gameMin=17*60+40;
@@ -619,7 +623,7 @@ function frame(t){requestAnimationFrame(frame);let dt=Math.min(.05,(t-last)/1000
   updCam(dt);renderer.render(scene,camera)}
 camPos.set(200,30,180);
 requestAnimationFrame(frame);
-$('play').addEventListener('click',()=>{initAudio();$('title').style.display='none';started=true;camYaw=Math.PI/2+.4;showMsg('Witaj w Złotej Zatoce! Żółte kręgi na mapie to misje. Czerwone auto obok jest twoje.',5)});
+$('play').addEventListener('click',()=>{initAudio();$('title').style.display='none';started=true;showMsg('Witaj w Złotej Zatoce! Żółte kręgi na mapie to misje. Czerwone auto obok jest twoje.',5)});
 $('play').focus();
 window.__game={player,cars,peds,get wanted(){return wanted},setWanted,toggleCar,startMission,MISSIONS};
 }
