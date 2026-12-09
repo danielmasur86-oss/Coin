@@ -17,7 +17,7 @@ struct BoardView: View {
             draw(in: &context, size: size)
         }
         .accessibilityElement()
-        .accessibilityLabel("Plansza gry")
+        .accessibilityLabel(tr("a11y.board"))
     }
 
     private func draw(in context: inout GraphicsContext, size: CGSize) {

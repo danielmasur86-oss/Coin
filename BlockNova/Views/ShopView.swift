@@ -12,7 +12,7 @@ struct ShopView: View {
             List {
                 Section {
                     HStack {
-                        Text("Twoje diamenty")
+                        Text(tr("shop.yourGems"))
                         Spacer()
                         GemBadge(amount: player.gems)
                     }
@@ -29,42 +29,42 @@ struct ShopView: View {
                         }
                     }
                 } header: {
-                    Text("Diamenty")
+                    Text(tr("shop.gems"))
                 } footer: {
-                    Text("Za diamenty kupisz boostery, motywy, tryby i kontynuacje po przegranej.")
+                    Text(tr("shop.gemsFooter"))
                 }
 
-                Section("Boostery (za diamenty)") {
+                Section(tr("shop.boosters")) {
                     ForEach(Booster.allCases) { boosterRow($0) }
                 }
 
-                Section("Motywy klocków") {
+                Section(tr("shop.themes")) {
                     ForEach(BlockTheme.all) { themeRow($0) }
                 }
 
                 Section {
-                    Button("Przywróć zakupy") {
+                    Button(tr("shop.restore")) {
                         Task { await store.restorePurchases() }
                     }
-                    Link("Warunki korzystania (EULA)", destination: LegalLinks.terms)
-                    Link("Polityka prywatności", destination: LegalLinks.privacy)
+                    Link(tr("shop.terms"), destination: LegalLinks.terms)
+                    Link(tr("shop.privacy"), destination: LegalLinks.privacy)
                 }
             }
-            .navigationTitle("Sklep")
+            .navigationTitle(tr("home.shop"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Gotowe") { dismiss() }
+                    Button(tr("common.done")) { dismiss() }
                 }
             }
             .sheet(isPresented: $showPass) { PassPaywallView() }
-            .alert("Błąd", isPresented: errorBinding) {
-                Button("OK", role: .cancel) {}
+            .alert(tr("common.error"), isPresented: errorBinding) {
+                Button(tr("common.ok"), role: .cancel) {}
             } message: {
                 Text(store.errorMessage ?? "")
             }
-            .alert("Gotowe!", isPresented: successBinding) {
-                Button("Super!", role: .cancel) {}
+            .alert(tr("common.success"), isPresented: successBinding) {
+                Button(tr("common.great"), role: .cancel) {}
             } message: {
                 Text(store.successMessage ?? "")
             }
@@ -82,14 +82,14 @@ struct ShopView: View {
                         Text("🚀").font(.largeTitle)
                         VStack(alignment: .leading) {
                             HStack {
-                                Text("Pakiet startowy").font(.headline)
+                                Text(tr("shop.starter")).font(.headline)
                                 Text("−70%")
                                     .font(.caption2.weight(.heavy))
                                     .foregroundStyle(.white)
                                     .padding(.horizontal, 6).padding(.vertical, 2)
                                     .background(.red, in: Capsule())
                             }
-                            Text("\(StoreManager.ProductID.starterGems) 💎 + 3× każdy booster + motyw Pastele. Tylko raz!")
+                            Text(tr("shop.starterDesc", ["n": StoreManager.ProductID.starterGems]))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
@@ -103,13 +103,13 @@ struct ShopView: View {
                     HStack {
                         Text("👑").font(.largeTitle)
                         VStack(alignment: .leading) {
-                            Text("VIP – na zawsze").font(.headline)
-                            Text("×2 diamenty z każdej gry, wszystkie tryby i światy, motyw Retro Pixel, darmowa kontynuacja w każdej grze.")
+                            Text(tr("shop.vipTitle")).font(.headline)
+                            Text(tr("shop.vipDesc"))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     if store.isOwned(vip) {
-                        Label("Masz VIP", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+                        Label(tr("shop.haveVIP"), systemImage: "checkmark.seal.fill").foregroundStyle(.green)
                     } else {
                         buyButton(vip, full: true)
                     }
@@ -125,8 +125,8 @@ struct ShopView: View {
                     VStack(alignment: .leading) {
                         Text("Nova Pass").font(.headline).foregroundStyle(.primary)
                         Text(player.state.hasPass
-                             ? "Aktywny – dziękujemy!"
-                             : "\(PlayerData.passDailyGems) 💎 dziennie, ×2 XP, motyw Złoto")
+                             ? tr("shop.passActive")
+                             : tr("shop.passDesc", ["n": PlayerData.passDailyGems]))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -134,7 +134,7 @@ struct ShopView: View {
                 }
             }
         } header: {
-            Text("Oferty specjalne")
+            Text(tr("shop.special"))
         }
     }
 
@@ -145,7 +145,8 @@ struct ShopView: View {
             Text(icon).font(.largeTitle)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(product.displayName).font(.headline)
+                    Text(store.gemAmount(for: product).map { tr("shop.gemPack", ["n": $0]) } ?? product.displayName)
+                        .font(.headline)
                     if let tag {
                         Text(tag)
                             .font(.caption2.weight(.heavy))
@@ -154,7 +155,6 @@ struct ShopView: View {
                             .background(Color.gold, in: Capsule())
                     }
                 }
-                Text(product.description).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             buyButton(product, full: false)
@@ -185,11 +185,13 @@ struct ShopView: View {
         HStack(spacing: 14) {
             Text(booster.emoji).font(.largeTitle)
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(booster.name) (masz \(player.boosterCount(booster)))").font(.headline)
+                Text(tr("shop.boosterHave", ["name": booster.name, "n": player.boosterCount(booster)])).font(.headline)
                 Text(booster.info).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("\(booster.price) 💎") { player.buyBooster(booster) }
+            Button("\(booster.price) 💎") {
+                if player.buyBooster(booster) { SoundFX.shared.play(.coin) }
+            }
                 .buttonStyle(.bordered)
                 .disabled(player.gems < booster.price)
         }
@@ -213,9 +215,9 @@ struct ShopView: View {
             Text(theme.name).font(.headline)
             Spacer()
             if selected {
-                Text("Wybrany").font(.subheadline.weight(.semibold)).foregroundStyle(.green)
+                Text(tr("shop.selected")).font(.subheadline.weight(.semibold)).foregroundStyle(.green)
             } else if owned {
-                Button("Wybierz") { player.select(theme) }.buttonStyle(.bordered)
+                Button(tr("shop.select")) { player.select(theme) }.buttonStyle(.bordered)
             } else {
                 switch theme.requirement {
                 case .gems(let price):
@@ -224,7 +226,7 @@ struct ShopView: View {
                         .disabled(player.gems < price)
                 case .vip: Text("VIP 👑").font(.subheadline.weight(.bold)).foregroundStyle(Color.vip)
                 case .pass: Text("Nova Pass ✨").font(.subheadline.weight(.bold)).foregroundStyle(Color.gold)
-                case .starter: Text("Pakiet startowy").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                case .starter: Text(tr("shop.starter")).font(.caption.weight(.bold)).foregroundStyle(.secondary)
                 case .free: EmptyView()
                 }
             }
@@ -235,11 +237,11 @@ struct ShopView: View {
         HStack {
             if store.isLoading {
                 ProgressView()
-                Text("Wczytywanie sklepu…").foregroundStyle(.secondary)
+                Text(tr("shop.loading")).foregroundStyle(.secondary)
             } else {
-                Text("Sklep jest chwilowo niedostępny.").foregroundStyle(.secondary)
+                Text(tr("shop.unavailable")).foregroundStyle(.secondary)
                 Spacer()
-                Button("Ponów") { Task { await store.loadProducts() } }
+                Button(tr("shop.retry")) { Task { await store.loadProducts() } }
             }
         }
     }
@@ -248,8 +250,8 @@ struct ShopView: View {
 
     private func gemTag(_ index: Int) -> String? {
         switch index {
-        case 1: return "POPULARNE"
-        case 3: return "NAJLEPSZA CENA"
+        case 1: return tr("shop.popular")
+        case 3: return tr("shop.bestValue")
         default: return nil
         }
     }

@@ -58,8 +58,8 @@ struct GameScreen: View {
         .alert(item: $boosterToBuy) { booster in
             Alert(
                 title: Text("\(booster.emoji) \(booster.name)"),
-                message: Text("\(booster.info).\n\nKupić za \(booster.price) 💎? Masz \(player.gems) 💎."),
-                primaryButton: .default(Text("Kup i użyj")) {
+                message: Text(tr("boost.buyMsg", ["info": booster.info, "p": booster.price, "h": player.gems])),
+                primaryButton: .default(Text(tr("boost.buyUse"))) {
                     if player.buyBooster(booster) {
                         controller.resume()
                         controller.use(booster)
@@ -67,7 +67,7 @@ struct GameScreen: View {
                         showShop = true
                     }
                 },
-                secondaryButton: .cancel(Text("Anuluj")) { controller.resume() }
+                secondaryButton: .cancel(Text(tr("common.cancel"))) { controller.resume() }
             )
         }
     }
@@ -85,7 +85,7 @@ struct GameScreen: View {
                     .frame(width: 44, height: 44)
                     .background(.ultraThinMaterial, in: Circle())
             }
-            .accessibilityLabel("Pauza")
+            .accessibilityLabel(tr("a11y.pause"))
 
             Spacer()
 
@@ -99,7 +99,7 @@ struct GameScreen: View {
                     .contentTransition(.numericText())
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Wynik \(hud.score)")
+            .accessibilityLabel(tr("a11y.score", ["n": hud.score]))
 
             Spacer()
 
@@ -110,7 +110,7 @@ struct GameScreen: View {
                 .padding(.vertical, 10)
                 .padding(.horizontal, 8)
                 .background(.ultraThinMaterial, in: Capsule())
-                .accessibilityLabel("Czas \(hud.timeText)")
+                .accessibilityLabel(tr("a11y.time", ["t": hud.timeText]))
         }
     }
 
@@ -118,7 +118,7 @@ struct GameScreen: View {
         HStack(spacing: 8) {
             if let goal = hud.goalText { chip(goal, icon: "target") }
             if let left = hud.piecesLeft { chip("\(left)", icon: "square.stack.3d.up.fill", warn: left <= 5) }
-            if hud.slowActive { chip("Wolniej", icon: "tortoise.fill") }
+            if hud.slowActive { chip(tr("hud.slow"), icon: "tortoise.fill") }
             Spacer(minLength: 0)
         }
         .frame(height: 26)
@@ -138,23 +138,23 @@ struct GameScreen: View {
     private var playfield: some View {
         HStack(alignment: .top, spacing: 8) {
             VStack(spacing: 12) {
-                sidePanel(title: "SCHOWEK") {
+                sidePanel(title: tr("hud.hold")) {
                     PiecePreview(shape: hud.hold, theme: controller.theme, dimmed: !hud.canHold)
                         .frame(height: 40)
                 }
                 .onTapGesture { controller.perform(.hold) }
                 .accessibilityAddTraits(.isButton)
-                .accessibilityLabel("Schowek")
+                .accessibilityLabel(tr("hud.hold"))
 
-                stat("POZIOM", "\(hud.level)")
-                stat("LINIE", "\(hud.lines)")
+                stat(tr("hud.level"), "\(hud.level)")
+                stat(tr("hud.lines"), "\(hud.lines)")
             }
             .frame(width: 62)
 
             board
 
             VStack(spacing: 8) {
-                sidePanel(title: "NASTĘPNE") {
+                sidePanel(title: tr("hud.next")) {
                     VStack(spacing: 10) {
                         ForEach(Array(hud.next.enumerated()), id: \.offset) { index, shape in
                             PiecePreview(shape: shape, theme: controller.theme)
@@ -186,6 +186,8 @@ struct GameScreen: View {
             Text(title)
                 .font(.system(size: 9, weight: .heavy))
                 .foregroundStyle(.white.opacity(0.6))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
             content()
         }
         .padding(6)
@@ -196,6 +198,7 @@ struct GameScreen: View {
     private func stat(_ title: String, _ value: String) -> some View {
         VStack(spacing: 2) {
             Text(title).font(.system(size: 9, weight: .heavy)).foregroundStyle(.white.opacity(0.6))
+                .lineLimit(1).minimumScaleFactor(0.6)
             Text(value).font(.headline.monospacedDigit()).foregroundStyle(.white)
         }
         .frame(maxWidth: .infinity)
@@ -268,7 +271,7 @@ struct GameScreen: View {
                     }
                 }
                 .buttonStyle(PressableStyle())
-                .accessibilityLabel("\(booster.name), masz \(count)")
+                .accessibilityLabel(tr("boost.a11y", ["name": booster.name, "n": count]))
             }
         }
     }
@@ -278,17 +281,17 @@ struct GameScreen: View {
     private var controls: some View {
         HStack(spacing: 8) {
             RepeatButton(action: { controller.perform(.left) }) { ControlKey(systemImage: "arrow.left") }
-                .accessibilityLabel("W lewo")
+                .accessibilityLabel(tr("ctl.left"))
             RepeatButton(action: { controller.perform(.right) }) { ControlKey(systemImage: "arrow.right") }
-                .accessibilityLabel("W prawo")
+                .accessibilityLabel(tr("ctl.right"))
             RepeatButton(action: { controller.perform(.softDrop) }) { ControlKey(systemImage: "arrow.down") }
-                .accessibilityLabel("W dół")
+                .accessibilityLabel(tr("ctl.down"))
             Button { controller.perform(.hardDrop) } label: { ControlKey(systemImage: "arrow.down.to.line") }
-                .accessibilityLabel("Zrzuć")
+                .accessibilityLabel(tr("ctl.drop"))
             Button { controller.perform(.rotateCCW) } label: { ControlKey(systemImage: "arrow.counterclockwise") }
-                .accessibilityLabel("Obróć w lewo")
+                .accessibilityLabel(tr("ctl.ccw"))
             Button { controller.perform(.rotateCW) } label: { ControlKey(systemImage: "arrow.clockwise") }
-                .accessibilityLabel("Obróć w prawo")
+                .accessibilityLabel(tr("ctl.cw"))
         }
         .buttonStyle(PressableStyle())
     }
@@ -354,29 +357,29 @@ struct GameScreen: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("👆 Dotknij planszy – obrót")
-                Text("↔️ Przesuń w bok – ruch")
-                Text("⬇️ Machnij w dół – zrzut")
-                Text("⬆️ Machnij w górę – schowek")
+                Text(tr("help.tap"))
+                Text(tr("help.swipe"))
+                Text(tr("help.flick"))
+                Text(tr("help.up"))
             }
             .font(.footnote)
             .foregroundStyle(.white.opacity(0.75))
 
-            Button("Graj!") { controller.start() }
+            Button(tr("intro.play")) { controller.start() }
                 .buttonStyle(BigButtonStyle())
-            Button("Wróć") { leave() }
+            Button(tr("common.back")) { leave() }
                 .foregroundStyle(.white.opacity(0.8))
         }
     }
 
     private var pauseCard: some View {
         VStack(spacing: 14) {
-            Text("Pauza").font(.largeTitle.weight(.black)).foregroundStyle(.white)
-            Button("Wznów") { controller.resume() }
+            Text(tr("pause.title")).font(.largeTitle.weight(.black)).foregroundStyle(.white)
+            Button(tr("pause.resume")) { controller.resume() }
                 .buttonStyle(BigButtonStyle())
-            Button("Zacznij od nowa") { controller.restart() }
+            Button(tr("pause.restart")) { controller.restart() }
                 .buttonStyle(BigButtonStyle(color: .white.opacity(0.15), textColor: .white))
-            Button("Zakończ grę") { controller.quit() }
+            Button(tr("pause.quit")) { controller.quit() }
                 .buttonStyle(BigButtonStyle(color: .white.opacity(0.15), textColor: .white))
         }
     }
@@ -386,36 +389,36 @@ struct GameScreen: View {
         let title: String
         let reviveText: String
         switch reason {
-        case .toppedOut: title = "Plansza pełna!"; reviveText = "Wyczyść górę planszy"
-        case .outOfPieces: title = "Koniec klocków!"; reviveText = "+10 klocków"
-        case .outOfTime: title = "Koniec czasu!"; reviveText = "+30 sekund"
+        case .toppedOut: title = tr("over.top"); reviveText = tr("over.revive.top")
+        case .outOfPieces: title = tr("over.pieces"); reviveText = tr("over.revive.pieces")
+        case .outOfTime: title = tr("over.time"); reviveText = tr("over.revive.time")
         }
         return VStack(spacing: 14) {
             Text(title).font(.largeTitle.weight(.black)).foregroundStyle(.white)
-            Text("Wynik: \(hud.score.formatted())").font(.title3.weight(.bold)).foregroundStyle(.white)
+            Text(tr("over.score", ["n": hud.score])).font(.title3.weight(.bold)).foregroundStyle(.white)
             if let goal = hud.goalText {
                 Text(goal).font(.subheadline).foregroundStyle(.white.opacity(0.8))
             }
 
-            Text("Nie poddawaj się! \(reviveText).")
+            Text(tr("over.dontGiveUp", ["what": reviveText]))
                 .font(.subheadline)
                 .foregroundStyle(.white.opacity(0.85))
                 .multilineTextAlignment(.center)
 
             if controller.canAffordRevive {
-                Button(cost == 0 ? "Kontynuuj za darmo 👑" : "Kontynuuj za \(cost) 💎") {
+                Button(cost == 0 ? tr("over.free") : tr("over.continue", ["n": cost])) {
                     controller.revive()
                 }
                 .buttonStyle(BigButtonStyle())
             } else {
-                Button("Kup 💎, aby kontynuować") { showShop = true }
+                Button(tr("over.buy")) { showShop = true }
                     .buttonStyle(BigButtonStyle(color: .gold))
-                Text("Kontynuacja kosztuje \(cost) 💎, masz \(player.gems) 💎.")
+                Text(tr("over.costInfo", ["c": cost, "h": player.gems]))
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.7))
             }
 
-            Button("Zakończ") { controller.giveUp() }
+            Button(tr("over.end")) { controller.giveUp() }
                 .buttonStyle(BigButtonStyle(color: .white.opacity(0.15), textColor: .white))
         }
     }
@@ -431,13 +434,13 @@ struct GameScreen: View {
                 StarsView(stars: r.reward.stars, size: 34)
             }
             if r.reward.newBest {
-                Text("🏆 Nowy rekord!").font(.headline).foregroundStyle(Color.gold)
+                Text(tr("res.newBest")).font(.headline).foregroundStyle(Color.gold)
             }
 
             HStack(spacing: 20) {
-                resultStat("Wynik", r.score.formatted())
-                resultStat("Linie", "\(r.lines)")
-                resultStat("Czas", controller.setup.mode == .sprint
+                resultStat(tr("res.score"), r.score.formatted())
+                resultStat(tr("res.lines"), "\(r.lines)")
+                resultStat(tr("res.time"), controller.setup.mode == .sprint
                            ? GameController.preciseTime(r.time) : CampaignLevel.formatTime(r.time))
             }
 
@@ -446,7 +449,7 @@ struct GameScreen: View {
                 Text("+\(r.reward.xp) XP").font(.title2.weight(.heavy)).foregroundStyle(.white)
             }
             if r.reward.levelsGained > 0 {
-                Text("⬆️ Awans na poziom \(player.playerLevel)! +\(r.reward.levelsGained * 25) 💎")
+                Text(tr("res.levelUp", ["n": player.playerLevel, "g": r.reward.levelsGained * 25]))
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(Color.gold)
             }
@@ -454,20 +457,20 @@ struct GameScreen: View {
                 Button {
                     showShop = true
                 } label: {
-                    Label("Z VIP zdobyłbyś \(r.reward.gems * 2) 💎", systemImage: "crown.fill")
+                    Label(tr("res.vip", ["n": r.reward.gems * 2]), systemImage: "crown.fill")
                         .font(.footnote.weight(.bold))
                         .foregroundStyle(Color.vip)
                 }
             }
 
             if let next = r.nextLevel {
-                Button("Dalej: poziom \(next.number)") { onPlayLevel(next) }
+                Button(tr("res.next", ["n": next.number])) { onPlayLevel(next) }
                     .buttonStyle(BigButtonStyle())
             }
-            Button("Zagraj jeszcze raz") { controller.restart() }
+            Button(tr("res.again")) { controller.restart() }
                 .buttonStyle(BigButtonStyle(color: r.nextLevel == nil ? .gem : .white.opacity(0.15),
                                             textColor: r.nextLevel == nil ? .black : .white))
-            Button("Menu") { leave() }
+            Button(tr("res.menu")) { leave() }
                 .buttonStyle(BigButtonStyle(color: .white.opacity(0.15), textColor: .white))
         }
     }

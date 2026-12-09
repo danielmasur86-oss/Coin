@@ -38,8 +38,8 @@ struct GemBadge: View {
         }
         .buttonStyle(.plain)
         .disabled(onTap == nil)
-        .accessibilityLabel("Diamenty: \(amount)")
-        .accessibilityHint(onTap == nil ? "" : "Otwiera sklep")
+        .accessibilityLabel(tr("home.gemsA11y", ["n": amount]))
+        .accessibilityHint(onTap == nil ? "" : tr("home.opensShop"))
     }
 }
 
@@ -100,7 +100,7 @@ struct StarsView: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("Gwiazdki: \(stars) z 3")
+        .accessibilityLabel(tr("stars.a11y", ["n": stars]))
     }
 }
 

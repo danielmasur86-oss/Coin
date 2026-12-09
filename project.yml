@@ -4,6 +4,7 @@ options:
   deploymentTarget:
     iOS: "16.0"
   createIntermediateGroups: true
+  developmentLanguage: en
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -45,6 +46,9 @@ targets:
       path: BlockNova/Info.plist
       properties:
         CFBundleDisplayName: Block Nova
+        CFBundleDevelopmentRegion: en
+        CFBundleAllowMixedLocalizations: true
+        CFBundleLocalizations: [en, pl, de, fr, es, it, pt-BR, nl, sv, cs, uk, tr, ja, ko, zh-Hans]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true

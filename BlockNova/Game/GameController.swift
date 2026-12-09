@@ -8,7 +8,7 @@ struct GameSetup: Identifiable {
     var level: CampaignLevel?
 
     var title: String {
-        if let level { return "Poziom \(level.number)" }
+        if let level { return tr("game.level", ["n": level.number]) }
         return mode.title
     }
 
@@ -130,6 +130,7 @@ final class GameController: ObservableObject {
         self.player = player
         engine = GameEngine(config: setup.makeConfig())
         Haptics.enabled = player.state.haptics
+        SoundFX.shared.enabled = player.state.sound
         syncHUD()
         driver = DisplayLinkDriver { [weak self] dt in self?.step(dt) }
     }
@@ -187,13 +188,13 @@ final class GameController: ObservableObject {
     func perform(_ action: Action) {
         guard phase == .playing else { return }
         switch action {
-        case .left: if engine.moveLeft() { Haptics.tap() }
-        case .right: if engine.moveRight() { Haptics.tap() }
-        case .rotateCW: if engine.rotate(clockwise: true) { Haptics.tap() }
-        case .rotateCCW: if engine.rotate(clockwise: false) { Haptics.tap() }
+        case .left: if engine.moveLeft() { Haptics.tap(); SoundFX.shared.play(.move) }
+        case .right: if engine.moveRight() { Haptics.tap(); SoundFX.shared.play(.move) }
+        case .rotateCW: if engine.rotate(clockwise: true) { Haptics.tap(); SoundFX.shared.play(.rotate) }
+        case .rotateCCW: if engine.rotate(clockwise: false) { Haptics.tap(); SoundFX.shared.play(.rotate) }
         case .softDrop: engine.softDrop()
         case .hardDrop: engine.hardDrop()
-        case .hold: if engine.holdPiece() { Haptics.tap() }
+        case .hold: if engine.holdPiece() { Haptics.tap(); SoundFX.shared.play(.rotate) }
         }
         afterUpdate()
     }
@@ -204,6 +205,7 @@ final class GameController: ObservableObject {
         guard phase == .playing, player.consumeBooster(booster) else { return false }
         if engine.use(booster) {
             Haptics.drop()
+            SoundFX.shared.play(.power)
             showBanner("\(booster.emoji) \(booster.name.uppercased())", big: false)
             afterUpdate()
         } else {
@@ -230,7 +232,8 @@ final class GameController: ObservableObject {
         revives += 1
         engine.revive()
         phase = .playing
-        showBanner("DRUGA SZANSA!", big: true)
+        showBanner(tr("banner.revive"), big: true)
+        SoundFX.shared.play(.revive)
         syncHUD()
         driver?.start()
         return true
@@ -257,6 +260,7 @@ final class GameController: ObservableObject {
         case .lost(let reason):
             driver?.stop()
             Haptics.failure()
+            SoundFX.shared.play(.gameOver)
             phase = .gameOver(reason)
         case .finished:
             finish(success: true)
@@ -268,21 +272,28 @@ final class GameController: ObservableObject {
             switch event {
             case .locked:
                 Haptics.tap()
+                SoundFX.shared.play(.lock)
             case .hardDrop:
                 Haptics.drop()
+                SoundFX.shared.play(.drop)
             case .linesCleared(let rows, let label):
                 flashes.append(Flash(rows: rows, start: .now))
                 Haptics.clear()
+                SoundFX.shared.play(rows.count >= 4 ? .nova : .clear)
                 if let label { showBanner(label, big: rows.count >= 4) }
             case .levelUp(let level):
-                showBanner("POZIOM \(level)", big: false)
+                showBanner(tr("banner.level", ["n": level]), big: false)
+                SoundFX.shared.play(.levelUp)
             case .gemsCollected(let n):
                 showBanner("+\(n) 💎", big: false)
+                SoundFX.shared.play(.gem)
             case .explosion(let center):
                 blasts.append(Blast(center: center, start: .now))
                 Haptics.clear()
+                SoundFX.shared.play(.explode)
             case .perfectClear:
-                showBanner("CZYSTA PLANSZA!", big: true)
+                showBanner(tr("banner.perfect"), big: true)
+                SoundFX.shared.play(.win)
             }
         }
     }
@@ -324,10 +335,10 @@ final class GameController: ObservableObject {
 
         if let goal = engine.config.goal {
             switch goal {
-            case .lines(let n): h.goalText = "Linie \(engine.lines)/\(n)"
+            case .lines(let n): h.goalText = tr("hud.goalLines", ["a": engine.lines, "b": n])
             case .score(let n): h.goalText = "\(engine.score.formatted())/\(n.formatted())"
             case .collectGems(let n): h.goalText = "💎 \(engine.gemsCollected)/\(n)"
-            case .clearGarbage: h.goalText = "Szare: \(engine.board.garbageCount)"
+            case .clearGarbage: h.goalText = tr("hud.garbage", ["n": engine.board.garbageCount])
             }
         }
         if h != hud { hud = h }
@@ -343,7 +354,7 @@ final class GameController: ObservableObject {
     private func finish(success: Bool) {
         guard phase != .result else { return }
         driver?.stop()
-        if success { Haptics.success() }
+        if success { Haptics.success(); SoundFX.shared.play(.win) }
 
         let reward = player.recordGame(mode: setup.mode, level: setup.level, success: success,
                                        score: engine.score, lines: engine.lines, time: engine.elapsed)
@@ -356,11 +367,11 @@ final class GameController: ObservableObject {
 
         let title: String
         switch (setup.mode, success) {
-        case (.campaign, true): title = "Poziom ukończony!"
-        case (.campaign, false): title = "Nie tym razem"
-        case (.sprint, true): title = "Meta!"
-        case (.blitz, _), (.daily, _): title = engine.status == .finished ? "Czas minął!" : "Koniec gry"
-        default: title = "Koniec gry"
+        case (.campaign, true): title = tr("res.levelDone")
+        case (.campaign, false): title = tr("res.notThisTime")
+        case (.sprint, true): title = tr("res.finish")
+        case (.blitz, _), (.daily, _): title = engine.status == .finished ? tr("over.time") : tr("res.gameOver")
+        default: title = tr("res.gameOver")
         }
 
         result = ResultInfo(success: success, title: title, score: engine.score, lines: engine.lines,

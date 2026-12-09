@@ -10,6 +10,7 @@ struct HomeView: View {
     @State private var showDaily = false
     @State private var showSettings = false
     @State private var modeToUnlock: GameMode?
+    @State private var glow = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -40,14 +41,14 @@ struct HomeView: View {
         .sheet(isPresented: $showSettings) { SettingsView() }
         .confirmationDialog(unlockTitle, isPresented: unlockBinding, titleVisibility: .visible) {
             if let mode = modeToUnlock, let price = mode.unlockPrice {
-                Button("Odblokuj za \(price) 💎") {
+                Button(tr("home.unlockFor", ["p": price])) {
                     if !player.unlock(mode) { showShop = true }
                 }
-                Button("Odblokuj wszystko z VIP 👑") { showShop = true }
+                Button(tr("home.unlockVIP")) { showShop = true }
             }
-            Button("Anuluj", role: .cancel) {}
+            Button(tr("common.cancel"), role: .cancel) {}
         } message: {
-            Text("Masz \(player.gems) 💎. VIP i Nova Pass odblokowują wszystkie tryby.")
+            Text(tr("home.unlockMsg", ["n": player.gems]))
         }
         .onAppear {
             if player.isDailyRewardAvailable() { showDaily = true }
@@ -70,10 +71,10 @@ struct HomeView: View {
             }
             .frame(width: 46, height: 46)
             .accessibilityElement()
-            .accessibilityLabel("Poziom gracza \(player.playerLevel)")
+            .accessibilityLabel(tr("home.level", ["n": player.playerLevel]))
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("Poziom \(player.playerLevel)").font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                Text(tr("home.level", ["n": player.playerLevel])).font(.subheadline.weight(.bold)).foregroundStyle(.white)
                 HStack(spacing: 4) {
                     if player.state.hasVIP { badge("VIP", color: .vip) }
                     if player.state.hasPass { badge("PASS", color: .gold) }
@@ -102,8 +103,12 @@ struct HomeView: View {
                 .offset(y: -10)
         }
         .foregroundStyle(LinearGradient(colors: [.white, Color.gem, Color.hex(0xC77DFF)], startPoint: .top, endPoint: .bottom))
-        .shadow(color: Color.gem.opacity(0.6), radius: 18)
+        .shadow(color: Color.gem.opacity(glow ? 0.85 : 0.45), radius: glow ? 26 : 14)
+        .scaleEffect(glow ? 1.03 : 1)
         .padding(.top, 4)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { glow = true }
+        }
         .accessibilityElement()
         .accessibilityLabel("Block Nova")
     }
@@ -112,13 +117,16 @@ struct HomeView: View {
     private var rewardsRow: some View {
         if player.isDailyRewardAvailable() {
             Button { showDaily = true } label: {
-                rewardButton("🎁", "Nagroda dnia czeka!", "Dzień \(player.nextStreakDay()) z 7")
+                rewardButton("🎁", tr("home.dailyWaiting"), tr("home.dayOf", ["d": player.nextStreakDay()]))
             }
             .buttonStyle(PressableStyle())
         }
         if player.isPassClaimAvailable() {
-            Button { player.claimPassGems() } label: {
-                rewardButton("👑", "Nova Pass: odbierz \(PlayerData.passDailyGems) 💎", "Codzienny przydział")
+            Button {
+                player.claimPassGems()
+                SoundFX.shared.play(.coin)
+            } label: {
+                rewardButton("👑", tr("home.passClaim", ["n": PlayerData.passDailyGems]), tr("home.passDaily"))
             }
             .buttonStyle(PressableStyle())
         }
@@ -150,7 +158,7 @@ struct HomeView: View {
                         .font(.system(size: 34))
                         .foregroundStyle(Color.gem)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Kampania").font(.title2.weight(.black)).foregroundStyle(.white)
+                        Text(GameMode.campaign.title).font(.title2.weight(.black)).foregroundStyle(.white)
                         Text(GameMode.campaign.subtitle).font(.subheadline).foregroundStyle(.white.opacity(0.7))
                         Label("\(player.totalStars) / \(CampaignLevel.all.count * 3)", systemImage: "star.fill")
                             .font(.caption.weight(.bold))
@@ -201,14 +209,14 @@ struct HomeView: View {
     }
 
     private func bestText(_ mode: GameMode) -> String {
-        if !player.isUnlocked(mode), let price = mode.unlockPrice { return "🔒 \(price) 💎 lub VIP" }
-        guard let best = player.best(mode) else { return "Brak rekordu" }
-        if mode.bestIsTime { return "Rekord: " + GameController.preciseTime(Double(best) / 1_000) }
-        return "Rekord: \(best.formatted())"
+        if !player.isUnlocked(mode), let price = mode.unlockPrice { return tr("home.locked", ["p": price]) }
+        guard let best = player.best(mode) else { return tr("home.noBest") }
+        if mode.bestIsTime { return tr("home.best", ["v": GameController.preciseTime(Double(best) / 1_000)]) }
+        return tr("home.best", ["v": best])
     }
 
     private var unlockTitle: String {
-        modeToUnlock.map { "Tryb \($0.title)" } ?? ""
+        modeToUnlock?.title ?? ""
     }
 
     private var unlockBinding: Binding<Bool> {
@@ -224,11 +232,11 @@ struct HomeView: View {
                     Text("👑").font(.system(size: 40))
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Nova Pass").font(.title3.weight(.black)).foregroundStyle(.white)
-                        Text("\(PlayerData.passDailyGems) 💎 codziennie, ×2 XP, złoty motyw, darmowa kontynuacja")
+                        Text(tr("home.passPromo", ["n": PlayerData.passDailyGems]))
                             .font(.caption)
                             .foregroundStyle(.white.opacity(0.8))
                         if store.passIsEligibleForTrial {
-                            Text("Wypróbuj za darmo")
+                            Text(tr("home.tryFree"))
                                 .font(.caption.weight(.heavy))
                                 .foregroundStyle(Color.gold)
                         }
@@ -243,9 +251,9 @@ struct HomeView: View {
 
     private var bottomButtons: some View {
         HStack(spacing: 12) {
-            bottomButton("Sklep", icon: "bag.fill") { showShop = true }
-            bottomButton("Nagrody", icon: "gift.fill") { showDaily = true }
-            bottomButton("Ustawienia", icon: "gearshape.fill") { showSettings = true }
+            bottomButton(tr("home.shop"), icon: "bag.fill") { showShop = true }
+            bottomButton(tr("home.rewards"), icon: "gift.fill") { showDaily = true }
+            bottomButton(tr("home.settings"), icon: "gearshape.fill") { showSettings = true }
         }
     }
 

@@ -12,10 +12,10 @@ struct DailyRewardView: View {
         ZStack {
             AppBackground()
             VStack(spacing: 20) {
-                Text("🎁 Nagroda dnia")
+                Text(tr("daily.title"))
                     .font(.largeTitle.weight(.black))
                     .foregroundStyle(.white)
-                Text("Wracaj codziennie – im dłuższa seria, tym większa nagroda!")
+                Text(tr("daily.sub"))
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.8))
                     .multilineTextAlignment(.center)
@@ -30,19 +30,20 @@ struct DailyRewardView: View {
 
                 if let claimed {
                     Text("+\(claimed) 💎").font(.system(size: 44, weight: .black)).foregroundStyle(Color.gem)
-                    Button("Super!") { dismiss() }.buttonStyle(BigButtonStyle())
+                    Button(tr("common.great")) { dismiss() }.buttonStyle(BigButtonStyle())
                 } else if available {
-                    Button("Odbierz") {
+                    Button(tr("daily.claim")) {
                         withAnimation(.spring()) { claimed = player.claimDailyReward() }
                         Haptics.success()
+                        SoundFX.shared.play(.coin)
                     }
                     .buttonStyle(BigButtonStyle(color: .gold))
                     if player.state.hasPass {
-                        Text("Nova Pass: nagroda ×2 ✨").font(.footnote.weight(.bold)).foregroundStyle(Color.gold)
+                        Text(tr("daily.passX2")).font(.footnote.weight(.bold)).foregroundStyle(Color.gold)
                     }
                 } else {
-                    Text("Wróć jutro po kolejną nagrodę!").foregroundStyle(.white.opacity(0.8))
-                    Button("Zamknij") { dismiss() }
+                    Text(tr("daily.tomorrow")).foregroundStyle(.white.opacity(0.8))
+                    Button(tr("common.close")) { dismiss() }
                         .buttonStyle(BigButtonStyle(color: .white.opacity(0.15), textColor: .white))
                 }
             }
@@ -55,7 +56,7 @@ struct DailyRewardView: View {
         let done = day < today || (day == today && !available) || (day == today && claimed != nil)
         let current = day == today && available && claimed == nil
         return VStack(spacing: 4) {
-            Text("Dzień \(day)").font(.caption2.weight(.bold)).foregroundStyle(.white.opacity(0.7))
+            Text(tr("daily.day", ["n": day])).font(.caption2.weight(.bold)).foregroundStyle(.white.opacity(0.7))
             Text(day == 7 ? "🎉" : "💎").font(.title2)
             Text("\(PlayerData.dailyRewards[day - 1])").font(.caption.weight(.heavy)).foregroundStyle(.white)
         }
@@ -79,43 +80,60 @@ struct DailyRewardView: View {
 struct SettingsView: View {
     @EnvironmentObject private var player: PlayerData
     @EnvironmentObject private var store: StoreManager
+    @EnvironmentObject private var language: LanguageStore
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Rozgrywka") {
-                    Toggle("Przyciski sterowania", isOn: Binding(get: { player.state.showButtons }, set: { player.setShowButtons($0) }))
-                    Toggle("Cień lądowania klocka", isOn: Binding(get: { player.state.showGhost }, set: { player.setShowGhost($0) }))
-                    Toggle("Wibracje", isOn: Binding(get: { player.state.haptics }, set: { player.setHaptics($0) }))
+                Section {
+                    Picker(tr("set.language"), selection: Binding(get: { language.preference }, set: { language.choose($0) })) {
+                        Text(tr("set.system")).tag("")
+                        ForEach(L10n.languages) { lang in
+                            Text(lang.name).tag(lang.code)
+                        }
+                    }
+                    .pickerStyle(.menu)
                 }
 
-                Section("Jak grać") {
-                    Text("Ułóż spadające klocki tak, by wypełnić cały wiersz – wtedy znika. Im więcej wierszy naraz, tym więcej punktów. 4 wiersze naraz to NOVA!")
-                    Text("👆 Dotknij – obrót · ↔️ Przesuń – ruch · ⬇️ Przeciągnij – szybciej · Machnij w dół – zrzut · Machnij w górę – schowek")
+                Section(tr("set.gameplay")) {
+                    Toggle(tr("set.buttons"), isOn: Binding(get: { player.state.showButtons }, set: { player.setShowButtons($0) }))
+                    Toggle(tr("set.ghost"), isOn: Binding(get: { player.state.showGhost }, set: { player.setShowGhost($0) }))
+                    Toggle(tr("set.sound"), isOn: Binding(get: { player.state.sound }, set: { player.setSound($0) }))
+                    Toggle(tr("set.haptics"), isOn: Binding(get: { player.state.haptics }, set: { player.setHaptics($0) }))
+                }
+
+                Section(tr("set.howTo")) {
+                    Text(tr("set.howToText"))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(tr("help.tap"))
+                        Text(tr("help.swipe"))
+                        Text(tr("help.flick"))
+                        Text(tr("help.up"))
+                    }
                 }
                 .font(.footnote)
 
-                Section("Zakupy") {
-                    Button("Przywróć zakupy") { Task { await store.restorePurchases() } }
-                    Link("Warunki korzystania (EULA)", destination: LegalLinks.terms)
-                    Link("Polityka prywatności", destination: LegalLinks.privacy)
+                Section(tr("set.purchases")) {
+                    Button(tr("shop.restore")) { Task { await store.restorePurchases() } }
+                    Link(tr("shop.terms"), destination: LegalLinks.terms)
+                    Link(tr("shop.privacy"), destination: LegalLinks.privacy)
                 }
 
                 Section {
                     HStack {
-                        Text("Wersja")
+                        Text(tr("set.version"))
                         Spacer()
                         Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
                             .foregroundStyle(.secondary)
                     }
                 }
             }
-            .navigationTitle("Ustawienia")
+            .navigationTitle(tr("home.settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Gotowe") { dismiss() }
+                    Button(tr("common.done")) { dismiss() }
                 }
             }
         }

@@ -7,10 +7,10 @@ enum Booster: String, CaseIterable, Codable, Identifiable {
 
     var name: String {
         switch self {
-        case .bomb: return "Bomba"
-        case .laser: return "Laser"
-        case .slow: return "Spowolnienie"
-        case .line: return "Linia"
+        case .bomb: return tr("booster.bomb")
+        case .laser: return tr("booster.laser")
+        case .slow: return tr("booster.slow")
+        case .line: return tr("booster.line")
         }
     }
 
@@ -25,10 +25,10 @@ enum Booster: String, CaseIterable, Codable, Identifiable {
 
     var info: String {
         switch self {
-        case .bomb: return "Następny klocek wybucha i czyści pole 5×5"
-        case .laser: return "Natychmiast usuwa 2 dolne wiersze"
-        case .slow: return "Klocki spadają wolniej przez 20 s"
-        case .line: return "Zamienia klocek na długą linię"
+        case .bomb: return tr("booster.bomb.info")
+        case .laser: return tr("booster.laser.info")
+        case .slow: return tr("booster.slow.info")
+        case .line: return tr("booster.line.info")
         }
     }
 
@@ -377,10 +377,10 @@ final class GameEngine {
         let label: String?
         switch n {
         case 1: base = 100; label = nil
-        case 2: base = 300; label = "PODWÓJNA"
-        case 3: base = 500; label = "POTRÓJNA"
-        case 4: base = 800; label = "NOVA!"
-        default: base = 1_200; label = "SUPERNOVA!"
+        case 2: base = 300; label = tr("label.double")
+        case 3: base = 500; label = tr("label.triple")
+        case 4: base = 800; label = tr("label.nova")
+        default: base = 1_200; label = tr("label.supernova")
         }
         var points = base * level
         let big = n >= 4
@@ -390,7 +390,7 @@ final class GameEngine {
         score += points
 
         var shownLabel = label
-        if combo >= 2 { shownLabel = (label.map { $0 + "  " } ?? "") + "COMBO ×\(combo)" }
+        if combo >= 2 { shownLabel = (label.map { $0 + "  " } ?? "") + tr("label.combo", ["n": combo]) }
         pendingEvents.append(.linesCleared(rows: count, label: shownLabel))
 
         if board.isEmpty {

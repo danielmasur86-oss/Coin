@@ -19,8 +19,37 @@ struct SaveState: Codable {
     var hasPass = false
     var hasStarter = false
     var haptics = true
+    var sound = true
     var showButtons = true
     var showGhost = true
+
+    init() {}
+
+    /// Odczyt odporny na nowe pola: brakujący klucz = wartość domyślna (stare zapisy nadal działają).
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = SaveState()
+        gems = try c.decodeIfPresent(Int.self, forKey: .gems) ?? d.gems
+        xp = try c.decodeIfPresent(Int.self, forKey: .xp) ?? d.xp
+        ownedThemes = try c.decodeIfPresent(Set<String>.self, forKey: .ownedThemes) ?? d.ownedThemes
+        selectedTheme = try c.decodeIfPresent(String.self, forKey: .selectedTheme) ?? d.selectedTheme
+        boosters = try c.decodeIfPresent([String: Int].self, forKey: .boosters) ?? d.boosters
+        campaignStars = try c.decodeIfPresent([String: Int].self, forKey: .campaignStars) ?? d.campaignStars
+        bests = try c.decodeIfPresent([String: Int].self, forKey: .bests) ?? d.bests
+        unlockedModes = try c.decodeIfPresent(Set<String>.self, forKey: .unlockedModes) ?? d.unlockedModes
+        dailyStreak = try c.decodeIfPresent(Int.self, forKey: .dailyStreak) ?? d.dailyStreak
+        lastDailyClaim = try c.decodeIfPresent(Date.self, forKey: .lastDailyClaim)
+        lastPassClaim = try c.decodeIfPresent(Date.self, forKey: .lastPassClaim)
+        lastDailyChallenge = try c.decodeIfPresent(String.self, forKey: .lastDailyChallenge)
+        processedTransactions = try c.decodeIfPresent(Set<String>.self, forKey: .processedTransactions) ?? d.processedTransactions
+        hasVIP = try c.decodeIfPresent(Bool.self, forKey: .hasVIP) ?? d.hasVIP
+        hasPass = try c.decodeIfPresent(Bool.self, forKey: .hasPass) ?? d.hasPass
+        hasStarter = try c.decodeIfPresent(Bool.self, forKey: .hasStarter) ?? d.hasStarter
+        haptics = try c.decodeIfPresent(Bool.self, forKey: .haptics) ?? d.haptics
+        sound = try c.decodeIfPresent(Bool.self, forKey: .sound) ?? d.sound
+        showButtons = try c.decodeIfPresent(Bool.self, forKey: .showButtons) ?? d.showButtons
+        showGhost = try c.decodeIfPresent(Bool.self, forKey: .showGhost) ?? d.showGhost
+    }
 }
 
 /// Stan gracza dostępny w całej aplikacji.
@@ -325,6 +354,7 @@ final class PlayerData: ObservableObject {
     // MARK: - Ustawienia
 
     func setHaptics(_ on: Bool) { state.haptics = on }
+    func setSound(_ on: Bool) { state.sound = on; SoundFX.shared.enabled = on }
     func setShowButtons(_ on: Bool) { state.showButtons = on }
     func setShowGhost(_ on: Bool) { state.showGhost = on }
 }

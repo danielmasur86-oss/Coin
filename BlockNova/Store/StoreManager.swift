@@ -64,7 +64,7 @@ final class StoreManager: ObservableObject {
                 passIsEligibleForTrial = await subscription.isEligibleForIntroOffer
             }
         } catch {
-            errorMessage = "Nie udało się wczytać sklepu: \(error.localizedDescription)"
+            errorMessage = tr("store.loadFail", ["e": error.localizedDescription])
         }
     }
 
@@ -86,24 +86,24 @@ final class StoreManager: ObservableObject {
                 await refreshEntitlements()
                 successMessage = message(for: product)
             case .pending:
-                successMessage = "Zakup czeka na zatwierdzenie (np. przez rodzica)."
+                successMessage = tr("store.pending")
             case .userCancelled:
                 break
             @unknown default:
                 break
             }
         } catch {
-            errorMessage = "Zakup nie powiódł się: \(error.localizedDescription)"
+            errorMessage = tr("store.failed", ["e": error.localizedDescription])
         }
     }
 
     private func message(for product: Product) -> String {
-        if let gems = gemAmount(for: product) { return "Dodano \(gems) 💎!" }
+        if let gems = gemAmount(for: product) { return tr("store.added", ["n": gems]) }
         switch product.id {
-        case ProductID.starterPack: return "Pakiet startowy odebrany: \(ProductID.starterGems) 💎, boostery i motyw Pastele!"
-        case ProductID.vip: return "Witaj w VIP! Podwójne diamenty i wszystkie tryby odblokowane. 👑"
-        case ProductID.novaPass: return "Nova Pass aktywny! Odbieraj codziennie \(PlayerData.passDailyGems) 💎."
-        default: return "Odblokowano: \(product.displayName)"
+        case ProductID.starterPack: return tr("store.starterDone", ["n": ProductID.starterGems])
+        case ProductID.vip: return tr("store.vipDone")
+        case ProductID.novaPass: return tr("store.passDone", ["n": PlayerData.passDailyGems])
+        default: return tr("store.unlocked", ["name": product.displayName])
         }
     }
 
@@ -114,10 +114,10 @@ final class StoreManager: ObservableObject {
             await refreshEntitlements()
             let s = player.state
             successMessage = (s.hasVIP || s.hasPass || s.hasStarter)
-                ? "Zakupy zostały przywrócone."
-                : "Nie znaleziono zakupów do przywrócenia."
+                ? tr("store.restored")
+                : tr("store.nothing")
         } catch {
-            errorMessage = "Nie udało się przywrócić zakupów: \(error.localizedDescription)"
+            errorMessage = tr("store.restoreFail", ["e": error.localizedDescription])
         }
     }
 

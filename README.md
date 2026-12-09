@@ -18,7 +18,9 @@ Technologia: **SwiftUI + Canvas + StoreKit 2**, iOS 16+, bez zewnętrznych bibli
 | Chaos | klocki z 5 kwadratów, plansza 12×22 | 600 💎 albo VIP / Pass |
 | Zen | bez przegranej | 400 💎 albo VIP / Pass |
 
-**Rozgrywka:** schowek, podgląd następnych klocków, cień lądowania, obrót z odbiciem od ścian, combo, bonus za 4 linie naraz („NOVA!”), czysta plansza, sterowanie gestami i przyciskami, wibracje.
+**Rozgrywka:** schowek, podgląd następnych klocków, cień lądowania, obrót z odbiciem od ścian, combo, bonus za 4 linie naraz („NOVA!”), czysta plansza, sterowanie gestami i przyciskami, wibracje, efekty dźwiękowe (syntezowane w kodzie, bez plików audio; przełącznik w ustawieniach).
+
+**15 języków:** angielski (domyślny), niemiecki, francuski, hiszpański, włoski, portugalski, niderlandzki, polski, szwedzki, czeski, ukraiński, turecki, japoński, koreański, chiński uproszczony. Gra sama wybiera język telefonu; gracz może go zmienić w *Ustawieniach*. Jeśli języka telefonu nie ma na liście – angielski.
 
 **Boostery** (za 💎): 💣 Bomba (czyści 5×5), ⚡️ Laser (2 dolne wiersze), ⏳ Spowolnienie, 📏 Linia.
 
@@ -30,13 +32,15 @@ Waluta w grze: **diamenty 💎** – zdobywane w grze (powoli) albo kupowane (sz
 
 | Produkt | Typ (App Store Connect) | Product ID | Cena (propozycja) |
 |---|---|---|---|
-| 120 diamentów | Consumable | `com.twojafirma.blocknova.gems120` | 4,99 zł |
-| 650 diamentów | Consumable | `com.twojafirma.blocknova.gems650` | 19,99 zł |
-| 1400 diamentów | Consumable | `com.twojafirma.blocknova.gems1400` | 39,99 zł |
-| 4000 diamentów | Consumable | `com.twojafirma.blocknova.gems4000` | 99,99 zł |
-| Pakiet startowy (500 💎 + 3× każdy booster + motyw) | Non-Consumable | `com.twojafirma.blocknova.starterpack` | 9,99 zł |
-| VIP (×2 💎, wszystkie tryby i światy, motyw, darmowa kontynuacja) | Non-Consumable | `com.twojafirma.blocknova.vip` | 24,99 zł |
-| Nova Pass (60 💎 dziennie, ×2 XP, podwójna nagroda dnia, motyw Złoto, darmowa kontynuacja) | Auto-Renewable Subscription, grupa „Nova Pass”, 1 miesiąc, 1 tydzień za darmo | `com.twojafirma.blocknova.novapass.monthly` | 14,99 zł / mies. |
+| 120 diamentów | Consumable | `com.twojafirma.blocknova.gems120` | 0,99 € |
+| 650 diamentów | Consumable | `com.twojafirma.blocknova.gems650` | 4,99 € |
+| 1400 diamentów | Consumable | `com.twojafirma.blocknova.gems1400` | 9,99 € |
+| 4000 diamentów | Consumable | `com.twojafirma.blocknova.gems4000` | 19,99 € |
+| Pakiet startowy (500 💎 + 3× każdy booster + motyw) | Non-Consumable | `com.twojafirma.blocknova.starterpack` | 1,99 € |
+| VIP (×2 💎, wszystkie tryby i światy, motyw, darmowa kontynuacja) | Non-Consumable | `com.twojafirma.blocknova.vip` | 5,99 € |
+| Nova Pass (60 💎 dziennie, ×2 XP, podwójna nagroda dnia, motyw Złoto, darmowa kontynuacja) | Auto-Renewable Subscription, grupa „Nova Pass”, 1 miesiąc, 1 tydzień za darmo | `com.twojafirma.blocknova.novapass.monthly` | 3,99 € / mies. |
+
+**Ceny w euro:** w App Store Connect ustaw cenę bazową w euro (*Pricing → Base Country or Region*: np. Niemcy), a Apple przeliczy ją na waluty pozostałych krajów. Aplikacja nie ma wpisanych cen – w sklepie pokazuje cenę z App Store w walucie i formacie gracza (np. „4,99 €”, „€4.99”, „4,99 zł”). Lokalny plik testowy `BlockNova.storekit` używa sklepu niemieckiego, więc w symulatorze widać ceny w euro.
 
 Miejsca, w których gra proponuje zakup: kontynuacja po przegranej, brak boostera w trakcie gry, zablokowany tryb lub świat, ekran wyniku („Z VIP zdobyłbyś ×2 💎”), karta Nova Pass na ekranie głównym.
 
@@ -58,13 +62,26 @@ Kroki jak dla Coin Rush (niżej), oraz dodatkowo:
 2. W App Store Connect utwórz 7 produktów z tabeli wyżej. Dla Nova Pass: *Subscriptions → Create Subscription Group* „Nova Pass”, okres 1 miesiąc, *Introductory Offer*: Free, 1 tydzień.
 3. **Podmień linki** w `BlockNova/Views/Components.swift` (`LegalLinks`): polityka prywatności jest wymagana, a przy subskrypcji w opisie aplikacji musi być też link do warunków (EULA – domyślnie standardowa umowa Apple).
 4. Kategoria: *Games → Puzzle*. Nie używaj w opisie ani słowach kluczowych nazw cudzych gier (np. znaków towarowych) – Apple odrzuca takie zgłoszenia.
+5. **Języki w App Store:** aplikacja deklaruje 15 języków (foldery `*.lproj` i `CFBundleLocalizations`). W App Store Connect dodaj opis, słowa kluczowe i zrzuty ekranu w tych językach oraz nazwy i opisy 7 produktów (*In-App Purchases → Localization*) – przynajmniej po angielsku i niemiecku.
+
+### Tłumaczenia
+
+Wszystkie teksty gry są w jednym pliku: `tools/translations.py` (jeden wiersz = jeden tekst w 15 językach). Po zmianie uruchom:
+
+```bash
+python3 tools/translations.py
+```
+
+Skrypt sprawdza, czy w każdym języku są te same wstawki (`{n}`, `{p}`…), i zapisuje `BlockNova/Resources/translations.json` (aplikacja iOS) oraz teksty w `web-demo/index.html` (wersja w przeglądarce). Nowy język = nowa kolumna w skrypcie i wpis w `L10n.languages` (`BlockNova/Model/Localization.swift`). Przed publikacją warto dać tłumaczenia do sprawdzenia rodzimym użytkownikom.
 
 ## Struktura Block Nova
 
 ```
 BlockNova/Engine     – logika gry bez UI: plansza, klocki, punktacja, tryby, 45 poziomów kampanii
-BlockNova/Game       – pętla gry (CADisplayLink), rysowanie planszy w Canvas, wibracje
-BlockNova/Model      – zapis gracza (diamenty, XP, gwiazdki, rekordy, nagroda dnia), motywy
+BlockNova/Game       – pętla gry (CADisplayLink), rysowanie planszy w Canvas, wibracje, dźwięki (SoundFX)
+BlockNova/Model      – zapis gracza (diamenty, XP, gwiazdki, rekordy, nagroda dnia), motywy, tłumaczenia (L10n)
+BlockNova/Resources  – translations.json (15 języków), foldery *.lproj, ikona
+tools/translations.py – źródło wszystkich tekstów gry
 BlockNova/Store      – StoreManager: zakupy, subskrypcja, przywracanie, weryfikacja transakcji
 BlockNova/Views      – menu, kampania, ekran gry, sklep, ekran subskrypcji, nagroda dnia, ustawienia
 ```

@@ -9,14 +9,16 @@ struct PassPaywallView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showManage = false
 
-    private let benefits: [(String, String)] = [
-        ("💎", "\(PlayerData.passDailyGems) diamentów codziennie"),
-        ("⚡️", "Podwójne XP – szybsze awanse"),
-        ("🎁", "Podwójna nagroda dnia"),
-        ("❤️", "Darmowa kontynuacja w każdej grze"),
-        ("🔓", "Tryby Chaos i Zen odblokowane"),
-        ("✨", "Ekskluzywny motyw Złoto")
-    ]
+    private var benefits: [(String, String)] {
+        [
+            ("💎", tr("pass.b1", ["n": PlayerData.passDailyGems])),
+            ("⚡️", tr("pass.b2")),
+            ("🎁", tr("pass.b3")),
+            ("❤️", tr("pass.b4")),
+            ("🔓", tr("pass.b5")),
+            ("✨", tr("pass.b6"))
+        ]
+    }
 
     var body: some View {
         NavigationStack {
@@ -49,17 +51,17 @@ struct PassPaywallView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Zamknij") { dismiss() }
+                    Button(tr("common.close")) { dismiss() }
                 }
             }
             .manageSubscriptionsSheet(isPresented: $showManage)
-            .alert("Błąd", isPresented: errorBinding) {
-                Button("OK", role: .cancel) {}
+            .alert(tr("common.error"), isPresented: errorBinding) {
+                Button(tr("common.ok"), role: .cancel) {}
             } message: {
                 Text(store.errorMessage ?? "")
             }
-            .alert("Gotowe!", isPresented: successBinding) {
-                Button("Super!", role: .cancel) { dismiss() }
+            .alert(tr("common.success"), isPresented: successBinding) {
+                Button(tr("common.great"), role: .cancel) { dismiss() }
             } message: {
                 Text(store.successMessage ?? "")
             }
@@ -69,15 +71,15 @@ struct PassPaywallView: View {
     @ViewBuilder
     private var purchaseSection: some View {
         if player.state.hasPass {
-            Label("Twój Nova Pass jest aktywny", systemImage: "checkmark.seal.fill")
+            Label(tr("pass.active"), systemImage: "checkmark.seal.fill")
                 .font(.headline)
                 .foregroundStyle(.green)
-            Button("Zarządzaj subskrypcją") { showManage = true }
+            Button(tr("pass.manage")) { showManage = true }
                 .buttonStyle(BigButtonStyle(color: .white.opacity(0.15), textColor: .white))
         } else if let pass = store.novaPass {
             VStack(spacing: 8) {
                 if store.passIsEligibleForTrial, let offer = pass.subscription?.introductoryOffer, offer.paymentMode == .freeTrial {
-                    Text("\(periodText(offer.period)) za darmo, potem \(pass.displayPrice) / \(periodText(pass.subscription?.subscriptionPeriod))")
+                    Text(tr("pass.trialThen", ["trial": periodText(offer.period), "price": pass.displayPrice, "period": periodText(pass.subscription?.subscriptionPeriod)]))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
@@ -90,27 +92,27 @@ struct PassPaywallView: View {
                 if store.purchasingID == pass.id {
                     ProgressView().frame(height: 54)
                 } else {
-                    Button(store.passIsEligibleForTrial ? "Wypróbuj za darmo" : "Subskrybuj") {
+                    Button(store.passIsEligibleForTrial ? tr("home.tryFree") : tr("pass.subscribe")) {
                         Task { await store.purchase(pass) }
                     }
                     .buttonStyle(BigButtonStyle(color: .gold))
                 }
             }
         } else {
-            ProgressView("Wczytywanie…").tint(.white).foregroundStyle(.white)
+            ProgressView(tr("common.loading")).tint(.white).foregroundStyle(.white)
         }
     }
 
     private var legalSection: some View {
         VStack(spacing: 10) {
-            Text("Subskrypcja odnawia się automatycznie, dopóki nie anulujesz jej co najmniej 24 godziny przed końcem okresu. Opłata jest pobierana z konta Apple ID. Anulujesz w Ustawieniach → Apple ID → Subskrypcje.")
+            Text(tr("pass.legal"))
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.6))
                 .multilineTextAlignment(.center)
             HStack(spacing: 16) {
-                Link("Warunki (EULA)", destination: LegalLinks.terms)
-                Link("Prywatność", destination: LegalLinks.privacy)
-                Button("Przywróć") { Task { await store.restorePurchases() } }
+                Link(tr("pass.terms"), destination: LegalLinks.terms)
+                Link(tr("pass.privacy"), destination: LegalLinks.privacy)
+                Button(tr("pass.restore")) { Task { await store.restorePurchases() } }
             }
             .font(.caption.weight(.semibold))
             .foregroundStyle(.white.opacity(0.85))
@@ -121,10 +123,10 @@ struct PassPaywallView: View {
         guard let period else { return "" }
         let n = period.value
         switch period.unit {
-        case .day: return n == 7 ? "1 tydzień" : "\(n) dni"
-        case .week: return n == 1 ? "1 tydzień" : "\(n) tyg."
-        case .month: return n == 1 ? "miesiąc" : "\(n) mies."
-        case .year: return n == 1 ? "rok" : "\(n) lat"
+        case .day: return n == 7 ? tr("period.week") : tr("period.days", ["n": n])
+        case .week: return n == 1 ? tr("period.week") : tr("period.weeks", ["n": n])
+        case .month: return n == 1 ? tr("period.month") : tr("period.months", ["n": n])
+        case .year: return n == 1 ? tr("period.year") : tr("period.years", ["n": n])
         @unknown default: return ""
         }
     }

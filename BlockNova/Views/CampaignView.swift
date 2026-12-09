@@ -26,7 +26,7 @@ struct CampaignView: View {
                 .padding(16)
             }
         }
-        .navigationTitle("Kampania")
+        .navigationTitle(GameMode.campaign.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarColorScheme(.dark, for: .navigationBar)
         .sheet(isPresented: $showShop) { ShopView() }
@@ -54,11 +54,11 @@ struct CampaignView: View {
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 10) {
-                        Label("Zdobądź \(world.starsRequired) ⭐, aby odblokować (masz \(player.totalStars))",
+                        Label(tr("camp.unlockReq", ["n": world.starsRequired, "h": player.totalStars]),
                               systemImage: "lock.fill")
                             .font(.subheadline)
                             .foregroundStyle(.white.opacity(0.85))
-                        Button("Odblokuj od razu z VIP 👑") { showShop = true }
+                        Button(tr("camp.unlockVIP")) { showShop = true }
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(Color.vip)
                     }
@@ -96,6 +96,6 @@ struct CampaignView: View {
         }
         .buttonStyle(PressableStyle())
         .disabled(!unlocked)
-        .accessibilityLabel(unlocked ? "Poziom \(level.number), gwiazdki \(stars)" : "Poziom \(level.number), zablokowany")
+        .accessibilityLabel(unlocked ? tr("camp.levelA11y", ["n": level.number, "s": stars]) : tr("camp.lockedA11y", ["n": level.number]))
     }
 }

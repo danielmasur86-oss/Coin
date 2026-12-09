@@ -9,10 +9,10 @@ enum GameGoal: Equatable {
 
     var description: String {
         switch self {
-        case .lines(let n): return "Usuń \(n) linii"
-        case .score(let n): return "Zdobądź \(n.formatted()) pkt"
-        case .clearGarbage: return "Wyczyść wszystkie szare bloki"
-        case .collectGems(let n): return "Zbierz \(n) 💎 ze szarych bloków"
+        case .lines(let n): return tr("goal.lines", ["n": n])
+        case .score(let n): return tr("goal.score", ["n": n])
+        case .clearGarbage: return tr("goal.garbage")
+        case .collectGems(let n): return tr("goal.gems", ["n": n])
         }
     }
 }
@@ -42,27 +42,11 @@ enum GameMode: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
 
     var title: String {
-        switch self {
-        case .campaign: return "Kampania"
-        case .marathon: return "Maraton"
-        case .sprint: return "Sprint 40"
-        case .blitz: return "Blitz 2:00"
-        case .daily: return "Wyzwanie dnia"
-        case .chaos: return "Chaos"
-        case .zen: return "Zen"
-        }
+        tr("mode.\(rawValue)")
     }
 
     var subtitle: String {
-        switch self {
-        case .campaign: return "45 poziomów, 3 światy"
-        case .marathon: return "Bez końca – coraz szybciej"
-        case .sprint: return "40 linii na czas"
-        case .blitz: return "Ile punktów w 2 minuty?"
-        case .daily: return "Nowy układ codziennie"
-        case .chaos: return "Klocki z 5 kwadratów, szersza plansza"
-        case .zen: return "Bez przegranej, na relaks"
-        }
+        tr("mode.\(rawValue).sub")
     }
 
     var icon: String {
@@ -158,9 +142,9 @@ struct CampaignLevel: Identifiable, Hashable {
 
     var limitsDescription: String? {
         var parts: [String] = []
-        if let pieceLimit { parts.append("\(pieceLimit) klocków") }
-        if let timeLimit { parts.append(Self.formatTime(timeLimit)) }
-        return parts.isEmpty ? nil : "Limit: " + parts.joined(separator: ", ")
+        if let pieceLimit { parts.append(tr("limit.pieces", ["n": pieceLimit])) }
+        if let timeLimit { parts.append(tr("limit.time", ["t": Self.formatTime(timeLimit)])) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     static func formatTime(_ seconds: Double) -> String {
@@ -171,9 +155,9 @@ struct CampaignLevel: Identifiable, Hashable {
     // MARK: - Lista poziomów
 
     static let worlds: [World] = [
-        World(index: 0, name: "Neonowe Miasto", icon: "building.2.fill", starsRequired: 0),
-        World(index: 1, name: "Kryształowe Jaskinie", icon: "sparkles", starsRequired: 25),
-        World(index: 2, name: "Wulkaniczny Rdzeń", icon: "flame.fill", starsRequired: 60)
+        World(index: 0, icon: "building.2.fill", starsRequired: 0),
+        World(index: 1, icon: "sparkles", starsRequired: 25),
+        World(index: 2, icon: "flame.fill", starsRequired: 60)
     ]
 
     static let perWorld = 15
@@ -221,10 +205,10 @@ struct CampaignLevel: Identifiable, Hashable {
 
 struct World: Identifiable {
     let index: Int
-    let name: String
     let icon: String
     let starsRequired: Int
     var id: Int { index }
+    var name: String { tr("world.\(index)") }
 
     var levels: ArraySlice<CampaignLevel> {
         CampaignLevel.all[(index * CampaignLevel.perWorld)..<((index + 1) * CampaignLevel.perWorld)]
