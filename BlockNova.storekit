@@ -1,0 +1,111 @@
+{
+  "identifier" : "9A1C3E55-2B7D-4F0A-8C61-5D3E2F1B7A20",
+  "nonRenewingSubscriptions" : [ ],
+  "products" : [
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6750000001",
+      "localizations" : [
+        { "description" : "Garść 120 diamentów", "displayName" : "120 diamentów", "locale" : "pl" }
+      ],
+      "productID" : "com.twojafirma.blocknova.gems120",
+      "referenceName" : "120 Gems",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "19.99",
+      "familyShareable" : false,
+      "internalID" : "6750000002",
+      "localizations" : [
+        { "description" : "Worek 650 diamentów", "displayName" : "650 diamentów", "locale" : "pl" }
+      ],
+      "productID" : "com.twojafirma.blocknova.gems650",
+      "referenceName" : "650 Gems",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "39.99",
+      "familyShareable" : false,
+      "internalID" : "6750000003",
+      "localizations" : [
+        { "description" : "Skrzynia 1400 diamentów", "displayName" : "1400 diamentów", "locale" : "pl" }
+      ],
+      "productID" : "com.twojafirma.blocknova.gems1400",
+      "referenceName" : "1400 Gems",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "99.99",
+      "familyShareable" : false,
+      "internalID" : "6750000004",
+      "localizations" : [
+        { "description" : "Skarbiec 4000 diamentów", "displayName" : "4000 diamentów", "locale" : "pl" }
+      ],
+      "productID" : "com.twojafirma.blocknova.gems4000",
+      "referenceName" : "4000 Gems",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "6750000005",
+      "localizations" : [
+        { "description" : "500 diamentów, boostery i motyw Pastele", "displayName" : "Pakiet startowy", "locale" : "pl" }
+      ],
+      "productID" : "com.twojafirma.blocknova.starterpack",
+      "referenceName" : "Starter Pack",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "24.99",
+      "familyShareable" : true,
+      "internalID" : "6750000006",
+      "localizations" : [
+        { "description" : "Podwójne diamenty, wszystkie tryby i światy – na zawsze", "displayName" : "VIP", "locale" : "pl" }
+      ],
+      "productID" : "com.twojafirma.blocknova.vip",
+      "referenceName" : "VIP",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6750000000",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "pl",
+    "_storefront" : "POL",
+    "_storeKitErrors" : [ ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21750000",
+      "localizations" : [ ],
+      "name" : "Nova Pass",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [ ],
+          "codeOffers" : [ ],
+          "displayPrice" : "14.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6750000007",
+          "introductoryOffer" : {
+            "internalID" : "6750000008",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P1W"
+          },
+          "localizations" : [
+            { "description" : "60 diamentów dziennie, ×2 XP, motyw Złoto", "displayName" : "Nova Pass", "locale" : "pl" }
+          ],
+          "productID" : "com.twojafirma.blocknova.novapass.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Nova Pass Monthly",
+          "subscriptionGroupID" : "21750000",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : { "major" : 4, "minor" : 0 }
+}

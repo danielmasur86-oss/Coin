@@ -36,6 +36,32 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: ""   # <- wpisz swój Team ID z developer.apple.com
+  BlockNova:
+    type: application
+    platform: iOS
+    sources:
+      - path: BlockNova
+    info:
+      path: BlockNova/Info.plist
+      properties:
+        CFBundleDisplayName: Block Nova
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.twojafirma.blocknova
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""   # <- wpisz swój Team ID z developer.apple.com
 schemes:
   CoinRush:
     build:
@@ -44,5 +70,14 @@ schemes:
     run:
       config: Debug
       storeKitConfiguration: CoinRush.storekit
+    archive:
+      config: Release
+  BlockNova:
+    build:
+      targets:
+        BlockNova: all
+    run:
+      config: Debug
+      storeKitConfiguration: BlockNova.storekit
     archive:
       config: Release

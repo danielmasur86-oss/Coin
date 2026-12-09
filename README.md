@@ -1,3 +1,76 @@
+# 🧱 Block Nova – nowoczesna gra z klockami (iOS)
+
+Neonowa gra logiczna ze spadającymi klockami: układasz klocki, wypełniasz wiersze, zbierasz diamenty. Oryginalna nazwa, grafika i tryby – w repozytorium jest też druga gra, **Coin Rush** (opis niżej).
+
+Technologia: **SwiftUI + Canvas + StoreKit 2**, iOS 16+, bez zewnętrznych bibliotek. Kod w folderze `BlockNova/`.
+
+## Co jest w grze
+
+**7 trybów:**
+
+| Tryb | Opis | Dostęp |
+|---|---|---|
+| Kampania | 45 poziomów w 3 światach, cele (linie, punkty, czyszczenie szarych bloków, zbieranie 💎), limity klocków/czasu, 1–3 gwiazdki | darmowy; świat 2 od 25 ⭐, świat 3 od 60 ⭐ (VIP od razu) |
+| Maraton | bez końca, co 10 linii szybciej | darmowy |
+| Sprint 40 | 40 linii na czas | darmowy |
+| Blitz 2:00 | jak najwięcej punktów w 2 minuty | darmowy |
+| Wyzwanie dnia | ten sam układ dla wszystkich danego dnia, +30 💎 raz dziennie | darmowy |
+| Chaos | klocki z 5 kwadratów, plansza 12×22 | 600 💎 albo VIP / Pass |
+| Zen | bez przegranej | 400 💎 albo VIP / Pass |
+
+**Rozgrywka:** schowek, podgląd następnych klocków, cień lądowania, obrót z odbiciem od ścian, combo, bonus za 4 linie naraz („NOVA!”), czysta plansza, sterowanie gestami i przyciskami, wibracje.
+
+**Boostery** (za 💎): 💣 Bomba (czyści 5×5), ⚡️ Laser (2 dolne wiersze), ⏳ Spowolnienie, 📏 Linia.
+
+**Zatrzymywanie graczy:** poziom gracza i XP (awans = 💎), nagroda dnia przez 7 dni z rzędu, wyzwanie dnia, gwiazdki w kampanii, rekordy.
+
+## Model zarobkowy
+
+Waluta w grze: **diamenty 💎** – zdobywane w grze (powoli) albo kupowane (szybko). Wydawane na: kontynuację po przegranej (40 → 80 → 120 💎), boostery, motywy, odblokowanie trybów.
+
+| Produkt | Typ (App Store Connect) | Product ID | Cena (propozycja) |
+|---|---|---|---|
+| 120 diamentów | Consumable | `com.twojafirma.blocknova.gems120` | 4,99 zł |
+| 650 diamentów | Consumable | `com.twojafirma.blocknova.gems650` | 19,99 zł |
+| 1400 diamentów | Consumable | `com.twojafirma.blocknova.gems1400` | 39,99 zł |
+| 4000 diamentów | Consumable | `com.twojafirma.blocknova.gems4000` | 99,99 zł |
+| Pakiet startowy (500 💎 + 3× każdy booster + motyw) | Non-Consumable | `com.twojafirma.blocknova.starterpack` | 9,99 zł |
+| VIP (×2 💎, wszystkie tryby i światy, motyw, darmowa kontynuacja) | Non-Consumable | `com.twojafirma.blocknova.vip` | 24,99 zł |
+| Nova Pass (60 💎 dziennie, ×2 XP, podwójna nagroda dnia, motyw Złoto, darmowa kontynuacja) | Auto-Renewable Subscription, grupa „Nova Pass”, 1 miesiąc, 1 tydzień za darmo | `com.twojafirma.blocknova.novapass.monthly` | 14,99 zł / mies. |
+
+Miejsca, w których gra proponuje zakup: kontynuacja po przegranej, brak boostera w trakcie gry, zablokowany tryb lub świat, ekran wyniku („Z VIP zdobyłbyś ×2 💎”), karta Nova Pass na ekranie głównym.
+
+## Uruchomienie (Mac z Xcode 16+)
+
+```bash
+brew install xcodegen
+xcodegen generate
+open CoinRush.xcodeproj
+```
+
+W Xcode wybierz schemat **BlockNova**, symulator iPhone'a i naciśnij ▶︎. Zakupy są symulowane z pliku `BlockNova.storekit` (nic nie płacisz).
+
+## Publikacja Block Nova
+
+Kroki jak dla Coin Rush (niżej), oraz dodatkowo:
+
+1. Zamień `com.twojafirma` na swój prefiks w `project.yml`, `BlockNova/Store/StoreManager.swift` i `BlockNova.storekit`.
+2. W App Store Connect utwórz 7 produktów z tabeli wyżej. Dla Nova Pass: *Subscriptions → Create Subscription Group* „Nova Pass”, okres 1 miesiąc, *Introductory Offer*: Free, 1 tydzień.
+3. **Podmień linki** w `BlockNova/Views/Components.swift` (`LegalLinks`): polityka prywatności jest wymagana, a przy subskrypcji w opisie aplikacji musi być też link do warunków (EULA – domyślnie standardowa umowa Apple).
+4. Kategoria: *Games → Puzzle*. Nie używaj w opisie ani słowach kluczowych nazw cudzych gier (np. znaków towarowych) – Apple odrzuca takie zgłoszenia.
+
+## Struktura Block Nova
+
+```
+BlockNova/Engine     – logika gry bez UI: plansza, klocki, punktacja, tryby, 45 poziomów kampanii
+BlockNova/Game       – pętla gry (CADisplayLink), rysowanie planszy w Canvas, wibracje
+BlockNova/Model      – zapis gracza (diamenty, XP, gwiazdki, rekordy, nagroda dnia), motywy
+BlockNova/Store      – StoreManager: zakupy, subskrypcja, przywracanie, weryfikacja transakcji
+BlockNova/Views      – menu, kampania, ekran gry, sklep, ekran subskrypcji, nagroda dnia, ustawienia
+```
+
+---
+
 # 🪙 Coin Rush – gra iOS z mikropłatnościami
 
 Gra zręcznościowa na iPhone'a: przesuwasz koszyk palcem, łapiesz spadające monety 🪙 i diamenty 💎, unikasz bomb 💣. Gra przyspiesza z czasem.
