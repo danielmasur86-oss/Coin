@@ -1,0 +1,59 @@
+# Miasto Chaosu – prototyp gry 3D z otwartym miastem (Godot 4.5)
+
+Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta, zbierasz monety, robisz misje kurierskie i uciekasz przed policją. Całe miasto, auta i postacie powstają w kodzie, więc projekt nie potrzebuje żadnych plików graficznych.
+
+![Pieszo](screenshots/1_pieszo.png)
+![Pościg](screenshots/3_poscig.png)
+
+## Co jest w grze
+
+| Element | Jak działa |
+|---|---|
+| Miasto | 6×6 kwartałów: budynki z oknami świecącymi o zachodzie słońca, 3 parki z fontannami, latarnie, pasy i przejścia dla pieszych |
+| Fizyka | **Jolt Physics**: od Godota 4.4 jest wbudowany, włączony w `project.godot` |
+| Auta | `VehicleBody3D` z zawieszeniem, tylnym napędem i hamulcem ręcznym do driftu |
+| Ruch uliczny | 18 aut AI jeździ prawym pasem po grafie skrzyżowań (AStar2D) i hamuje przed przeszkodą |
+| Policja | Gwiazdki 1–5 (więcej radiowozów przy wyższym poziomie). Radiowozy wyznaczają trasę do gracza i taranują. Gdy staniesz obok radiowozu przez 3 s, dostajesz areszt i mandat 25%. Gwiazdka znika po 12 s poza zasięgiem wzroku policji |
+| Piesi | 70 osób chodzi po chodnikach. Potrącenie zamienia ich w ciało fizyczne i daje gwiazdkę |
+| Misje | Kurier: odbierz paczkę z żółtego znacznika i dowieź ją na czas. Nagroda zależy od tego, ile czasu zostało |
+| Interfejs | Pieniądze, gwiazdki, minimapa, prędkościomierz, podpowiedzi, sterowanie dotykowe na telefonie |
+
+## Sterowanie
+
+- **Komputer:** WASD – ruch / jazda, mysz – kamera, Shift – bieg, Spacja – skok / hamulec ręczny, F – wsiądź / wysiądź, R – postaw auto na koła, H – pomoc, Esc – zwolnij mysz.
+- **Pad:** lewa gałka, triggery (gaz / hamulec), A, X, Y.
+- **Telefon:** gałka po lewej, przyciski AUTO / SKOK / BIEG po prawej, przeciąganie ekranu obraca kamerę.
+
+## Uruchomienie
+
+1. Pobierz [Godot 4.5](https://godotengine.org/download) (wersja standardowa, nie .NET).
+2. W Godocie: *Import* → wskaż `MiastoChaosu/project.godot` → *Run* (F5).
+
+## Struktura
+
+```
+scripts/game.gd        – stan gry (autoload): pieniądze, gwiazdki, mapowanie klawiszy
+scripts/main.gd        – scena główna: tworzenie świata, pościg, areszt, wsiadanie do aut
+scripts/city.gd        – generator miasta + graf ulic dla AI
+scripts/car.gd         – samochód: gracz / ruch uliczny / radiowóz
+scripts/player.gd      – postać gracza
+scripts/pedestrian.gd  – piesi
+scripts/mission.gd     – misje kurierskie
+scripts/coin.gd        – monety
+scripts/hud.gd, ui/    – interfejs, minimapa, gwiazdki, sterowanie dotykowe
+shaders/building.gdshader – okna budynków
+tests/                 – automatyczny test rozgrywki i zrzuty ekranu
+web/                   – eksport wersji przeglądarkowej
+```
+
+## Testy
+
+```
+godot --headless --fixed-fps 60 --path . res://tests/autotest.tscn
+```
+
+Test sprawdza, czy auta AI jeżdżą i nie przewracają się, czy gracz chodzi, wsiada do auta, przyspiesza i hamuje, oraz czy policja rusza w pościg.
+
+## Co dalej (pomysły)
+
+Dźwięki silnika i syren, broń i walka, więcej rodzajów misji, cykl dnia i nocy, modele 3D zamiast brył (np. z Blendera), zapis gry. Dla dużego terenu poza miastem: Terrain3D.
