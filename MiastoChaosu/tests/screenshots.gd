@@ -33,8 +33,9 @@ func _run() -> void:
 	await _shot("1_pieszo.png")
 	var sport = null
 	for c in get_tree().get_nodes_in_group("cars"):
-		if c.mode == c.Mode.PARKED:
+		if c.mode == c.Mode.PARKED and c.kind == "sports":
 			sport = c
+			break
 	main.player.global_position = sport.global_position + Vector3(0, 0, 2.5)
 	await _wait(0.2)
 	main.toggle_car()
@@ -53,4 +54,45 @@ func _run() -> void:
 	main.cam_rig.pitch = -0.45
 	await _wait(0.1)
 	await _shot("3_poscig.png")
+	# Zbliżenia z wolnej kamery: skrzyżowanie z sygnalizacją i galeria aut.
+	var cam := Camera3D.new()
+	add_child(cam)
+	var c: Vector3 = main.city.node_pos(Vector2i(2, 4))
+	cam.global_position = c + Vector3(16, 6, 16)
+	cam.look_at(c + Vector3(0, 2, 0))
+	cam.current = true
+	main.hud.visible = false
+	await _wait(0.3)
+	await _shot("4_skrzyzowanie.png")
+	var kinds := ["sedan", "hatch", "suv", "van", "sports", "taxi"]
+	var base: Vector3 = main.city.node_pos(Vector2i(1, 1)) + Vector3(12, 0, 4.0)
+	var spawned := []
+	for i in kinds.size():
+		var car = main._spawn_car(Transform3D(Basis.looking_at(Vector3.RIGHT, Vector3.UP, true), base + Vector3(i * 6.0, 0.8, 0)), main.CAR_COLORS[(i * 3) % main.CAR_COLORS.size()], false, kinds[i])
+		car.park()
+		spawned.append(car)
+	var pol = main._spawn_car(Transform3D(Basis.looking_at(Vector3.LEFT, Vector3.UP, true), base + Vector3(14, 0.8, -6.0)), Color.WHITE, true, "sedan")
+	pol.park()
+	await _wait(1.5)
+	cam.global_position = base + Vector3(14, 4.0, 12.0)
+	cam.look_at(base + Vector3(14, 0.6, -1.5))
+	cam.fov = 60
+	await _wait(0.2)
+	await _shot("5_auta.png")
+	cam.global_position = base + Vector3(2, 1.6, 6.0)
+	cam.look_at(base + Vector3(0, 0.6, 0))
+	await _wait(0.2)
+	await _shot("6_auto_blisko.png")
+	# Piesi z bliska.
+	var ped = null
+	for n in main.get_children():
+		if n.get_script() == main.PedScript:
+			ped = n
+			break
+	if ped:
+		var pp: Vector3 = ped.global_position
+		cam.global_position = pp + Vector3(2.5, 1.6, 2.5)
+		cam.look_at(pp + Vector3(0, 1.0, 0))
+		await _wait(0.05)
+		await _shot("7_pieszy.png")
 	get_tree().quit()

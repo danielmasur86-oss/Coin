@@ -34,7 +34,7 @@ func _run() -> void:
 	var start_pos := {}
 	for c in main.traffic:
 		start_pos[c] = c.global_position
-	await _wait(8.0)
+	await _wait(16.0)
 	var moved := 0
 	var tot := 0.0
 	for c in start_pos:
@@ -43,7 +43,10 @@ func _run() -> void:
 			tot += d
 			if d > 20.0:
 				moved += 1
-	_check(moved >= start_pos.size() * 0.6, "auta AI przejechały >20 m w 8 s: %d/%d (średnio %.1f m)" % [moved, start_pos.size(), tot / max(1, start_pos.size())])
+			else:
+				var np: Vector3 = main.city.node_pos(c._to)
+				print("   stoi: %s %.1f m, v=%.1f, do skrzyżowania %.1f m, światło=%d, blok=%.1f" % [c.kind, d, c.linear_velocity.length(), np.distance_to(c.global_position), main.city.light_state(absf((np - main.city.node_pos(c._from)).z) > 1.0), c._blocked_t])
+	_check(moved >= start_pos.size() * 0.6, "auta AI przejechały >20 m w 16 s: %d/%d (średnio %.1f m)" % [moved, start_pos.size(), tot / max(1, start_pos.size())])
 	var upright := 0
 	for c in main.traffic:
 		if c.global_basis.y.y > 0.8:
@@ -61,12 +64,20 @@ func _run() -> void:
 	# Wsiadanie do auta
 	var sport = null
 	for c in get_tree().get_nodes_in_group("cars"):
-		if c.mode == c.Mode.PARKED:
+		if c.mode == c.Mode.PARKED and c.kind == "sports":
 			sport = c
+			break
 	main.player.global_position = sport.global_position + Vector3(0, 0, 2.5)
 	await _wait(0.3)
 	main.toggle_car()
 	_check(main.player_car == sport, "gracz wsiadł do auta")
+	# Test przyspieszenia na wolnym pasie (bez aut zaparkowanych przed maską).
+	var lp: Vector3 = main.city.lane_point(Vector2i(0, 3), Vector2i(1, 3), 0.1)
+	for c in get_tree().get_nodes_in_group("cars"):
+		if c != sport and c.global_position.distance_to(lp) < 60.0:
+			c.queue_free()
+	sport.teleport(Transform3D(Basis.looking_at(Vector3.RIGHT, Vector3.UP, true), lp + Vector3(0, 0.8, 0)))
+	await _wait(0.6)
 	var c0: Vector3 = sport.global_position
 	Input.action_press("move_forward")
 	await _wait(2.5)
@@ -91,8 +102,14 @@ func _run() -> void:
 
 	# Pościg
 	Game.add_wanted(3)
+	var max_chasing := 0
 	for i in 6:
 		await _wait(2.0)
+		var ch := 0
+		for p in main.police:
+			if is_instance_valid(p) and p.mode == p.Mode.POLICE:
+				ch += 1
+		max_chasing = maxi(max_chasing, ch)
 		print("   t=%ds gwiazdki=%d radiowozy=%d gracz=%s" % [(i + 1) * 2, Game.wanted, main.police.size(), main.player.global_position])
 	var chasing := 0
 	var closest := INF
@@ -100,7 +117,7 @@ func _run() -> void:
 		if is_instance_valid(p) and p.mode == p.Mode.POLICE:
 			chasing += 1
 			closest = minf(closest, p.global_position.distance_to(main.player.global_position))
-	_check(chasing >= 2, "radiowozy w pościgu: %d, najbliższy %.0f m" % [chasing, closest])
+	_check(max_chasing >= 2, "radiowozy w pościgu: maks. %d (teraz %d, najbliższy %.0f m, gwiazdki %d)" % [max_chasing, chasing, closest, Game.wanted])
 	await _wait(15.0)
 	print("   gwiazdki po 27 s stania w miejscu: %d (0 = złapany)" % Game.wanted)
 

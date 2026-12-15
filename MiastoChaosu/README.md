@@ -18,6 +18,14 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
 | Misje | Kurier: odbierz paczkę z żółtego znacznika i dowieź ją na czas. Nagroda zależy od tego, ile czasu zostało |
 | Interfejs | Pieniądze, gwiazdki, minimapa, prędkościomierz, podpowiedzi, sterowanie dotykowe na telefonie |
 
+### Realizm (wersja 2)
+- **Auta**: 6 typów nadwozia (sedan, hatchback, SUV, van, sportowe, taxi) + radiowozy, z profilem bocznym, nadkolami, szybami, lusterkami, tablicami i felgami; realistyczne kolory lakieru.
+- **Fizyka jazdy**: masa zależna od typu, moment spadający z prędkością, opór powietrza, hamowanie ~10 m/s², przechyły nadwozia, ręczny do driftu, biegi (widoczne przy prędkościomierzu).
+- **Sygnalizacja świetlna** na każdym skrzyżowaniu (cykl 24 s, z fazą „wszystkie czerwone”). Auta AI stają na czerwonym i ustawiają się w kolejce; przejazd gracza na czerwonym przy policji = gwiazdka.
+- **Dźwięk proceduralny**: silnik z biegami, syrena, pisk opon, uderzenia, szum miasta (bez plików audio).
+- **Miasto**: elewacje z cegły, tynku, betonu i szkła; okna z ramami i parapetami, gzymsy, witryny i szyldy; wieżowce z uskokami; faktury asfaltu, płyt chodnikowych i trawy; drzewa przy ulicach, latarnie, ławki, kosze, hydranty, linie zatrzymania, auta zaparkowane przy krawężnikach.
+- **Ludzie**: postacie z tułowiem, głową, stawami kolan i łokci oraz animacją chodu i biegu.
+
 ## Sterowanie
 
 - **Komputer:** WASD – ruch / jazda, mysz – kamera, Shift – bieg, Spacja – skok / hamulec ręczny, F – wsiądź / wysiądź, R – postaw auto na koła, H – pomoc, Esc – zwolnij mysz.

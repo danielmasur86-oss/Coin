@@ -3,6 +3,9 @@ extends Area3D
 
 signal knocked_down
 
+const Humanoid := preload("res://scripts/humanoid.gd")
+const MeshLib := preload("res://scripts/mesh_lib.gd")
+
 var ring: Array[Vector3] = []
 var color := Color.WHITE
 var dir_sign := 1
@@ -11,6 +14,7 @@ var _idx := 0
 var _t := 0.0
 var _knocked := false
 var model: Node3D
+var _joints := {}
 
 
 func setup(ring_points: Array[Vector3], shirt: Color, start_idx: int, clockwise: bool) -> void:
@@ -35,33 +39,28 @@ func _ready() -> void:
 	add_child(cs)
 	model = Node3D.new()
 	add_child(model)
-	var shirt := StandardMaterial3D.new()
-	shirt.albedo_color = color
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(randf_range(0.35, 0.9), randf_range(0.25, 0.7), randf_range(0.2, 0.55))
-	var pants := StandardMaterial3D.new()
-	pants.albedo_color = Color(randf_range(0.05, 0.3), randf_range(0.05, 0.3), randf_range(0.1, 0.35))
-	var legs := CapsuleMesh.new()
-	legs.radius = 0.22
-	legs.height = 0.9
-	_mi(legs, pants, Vector3(0, 0.45, 0))
-	var torso := CapsuleMesh.new()
-	torso.radius = 0.28
-	torso.height = 0.85
-	_mi(torso, shirt, Vector3(0, 1.15, 0))
-	var head := SphereMesh.new()
-	head.radius = 0.19
-	head.height = 0.38
-	_mi(head, skin, Vector3(0, 1.72, 0))
+	var skins := [Color(0.96, 0.8, 0.68), Color(0.87, 0.67, 0.52), Color(0.68, 0.48, 0.34), Color(0.45, 0.3, 0.2), Color(0.3, 0.2, 0.14)]
+	var hairs := [Color(0.08, 0.06, 0.05), Color(0.3, 0.18, 0.1), Color(0.6, 0.45, 0.25), Color(0.75, 0.72, 0.68), Color(0.15, 0.1, 0.06)]
+	var pants := [Color(0.12, 0.15, 0.28), Color(0.1, 0.1, 0.11), Color(0.35, 0.3, 0.24), Color(0.25, 0.27, 0.3), Color(0.45, 0.4, 0.35)]
+	_joints = Humanoid.build(model, color, pants[randi() % pants.size()], skins[randi() % skins.size()], hairs[randi() % hairs.size()], randf_range(1.58, 1.92), randf_range(0.92, 1.15))
+	var sh := PlaneMesh.new()
+	sh.size = Vector2(0.9, 0.9)
+	var smi := MeshInstance3D.new()
+	smi.mesh = sh
+	smi.material_override = _shadow_mat()
+	smi.position.y = 0.02
+	smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	model.add_child(smi)
 	body_entered.connect(_on_body_entered)
 
 
-func _mi(mesh: Mesh, m: Material, pos: Vector3) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = m
-	mi.position = pos
-	model.add_child(mi)
+static var _shadow: StandardMaterial3D
+
+
+static func _shadow_mat() -> StandardMaterial3D:
+	if _shadow == null:
+		_shadow = MeshLib.blob_shadow_material()
+	return _shadow
 
 
 func _physics_process(delta: float) -> void:
@@ -75,8 +74,8 @@ func _physics_process(delta: float) -> void:
 		return
 	global_position += to.normalized() * minf(speed * delta, to.length())
 	model.rotation.y = lerp_angle(model.rotation.y, atan2(to.x, to.z), 8.0 * delta)
-	_t += delta * speed * 5.0
-	model.position.y = absf(sin(_t)) * 0.05
+	_t += delta * speed * 4.0
+	Humanoid.animate(_joints, _t, speed / 9.0)
 
 
 func _on_body_entered(body: Node3D) -> void:

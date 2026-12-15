@@ -10,15 +10,21 @@ const CoinScript := preload("res://scripts/coin.gd")
 const CamScript := preload("res://scripts/camera_rig.gd")
 const MissionScript := preload("res://scripts/mission.gd")
 const HudScript := preload("res://scripts/hud.gd")
+const AudioScript := preload("res://scripts/audio.gd")
 
 const TRAFFIC_COUNT := 18
+const PARKED_COUNT := 14
 const PED_COUNT := 70
 const COIN_COUNT := 45
 const POLICE_BY_LEVEL := [0, 1, 2, 3, 5, 7]
+# Kolory jak na prawdziwej ulicy: dużo srebrnych, szarych, czarnych i białych.
 const CAR_COLORS := [
-	Color(0.8, 0.1, 0.1), Color(0.1, 0.3, 0.8), Color(0.95, 0.75, 0.1), Color(0.1, 0.55, 0.3),
-	Color(0.15, 0.15, 0.17), Color(0.85, 0.85, 0.88), Color(0.5, 0.1, 0.55), Color(0.95, 0.45, 0.1),
+	Color(0.75, 0.76, 0.78), Color(0.75, 0.76, 0.78), Color(0.42, 0.44, 0.47), Color(0.42, 0.44, 0.47),
+	Color(0.05, 0.05, 0.06), Color(0.05, 0.05, 0.06), Color(0.92, 0.92, 0.9), Color(0.92, 0.92, 0.9),
+	Color(0.12, 0.2, 0.42), Color(0.5, 0.06, 0.07), Color(0.2, 0.28, 0.22), Color(0.55, 0.45, 0.32),
+	Color(0.75, 0.1, 0.08), Color(0.1, 0.35, 0.65),
 ]
+const CAR_KINDS := ["sedan", "sedan", "sedan", "hatch", "hatch", "hatch", "suv", "suv", "van", "sports", "taxi"]
 
 var city: CityScript
 var player: PlayerScript
@@ -39,6 +45,9 @@ var _police_spawn_t := 0.0
 var _traffic_t := 0.0
 var _bust_t := 0.0
 var _rng := RandomNumberGenerator.new()
+var audio: AudioScript
+var _red_cool := 0.0
+var _in_box := false
 
 
 func _ready() -> void:
@@ -61,13 +70,20 @@ func _ready() -> void:
 	var start_node := Vector2i(3, 3)
 	var road_z: float = city.road_coord(start_node.y)
 	var mid_x: float = city.road_coord(start_node.x) + city.P / 2.0
-	player.global_position = Vector3(mid_x, 0.5, road_z + 8.0)
+	player.global_position = Vector3(mid_x, 0.5, road_z + city.ROAD / 2.0 + 2.2)
 	cam_rig.target = player
 	cam_rig.yaw = PI / 2.0 - 0.35
 
 	# Sportowe auto zaparkowane obok startu.
-	var sport := _spawn_car(Transform3D(Basis.looking_at(Vector3.RIGHT, Vector3.UP, true), Vector3(mid_x - 2.0, 0.8, road_z + 4.2)), Color(0.9, 0.05, 0.1), false)
+	var sport := _spawn_car(Transform3D(Basis.looking_at(Vector3.RIGHT, Vector3.UP, true), Vector3(mid_x - 2.0, 0.8, road_z + city.PARK_LANE)), Color(0.8, 0.04, 0.06), false, "sports")
 	sport.park()
+	# Auta zaparkowane przy krawężnikach.
+	for t in city.make_parking_spots(PARKED_COUNT):
+		var tt: Transform3D = t
+		if tt.origin.distance_to(sport.global_position) < 10.0:
+			continue
+		var pc := _spawn_car(Transform3D(tt.basis, tt.origin + Vector3(0, 0.8, 0)), _random_color(), false, _random_kind())
+		pc.park()
 
 	for i in TRAFFIC_COUNT:
 		_spawn_traffic_car(false)
@@ -87,6 +103,10 @@ func _ready() -> void:
 	mission.main = self
 	add_child(mission)
 
+	audio = AudioScript.new()
+	audio.main = self
+	add_child(audio)
+
 	hud = HudScript.new()
 	hud.main = self
 	add_child(hud)
@@ -105,19 +125,30 @@ func _setup_environment() -> void:
 	sky_mat.ground_horizon_color = Color(0.6, 0.45, 0.4)
 	sky_mat.ground_bottom_color = Color(0.15, 0.13, 0.12)
 	sky_mat.sun_angle_max = 30.0
+	sky_mat.sun_curve = 0.12
+	sky_mat.sky_curve = 0.12
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.9
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ambient_light_color = Color(0.62, 0.58, 0.56)
+	env.ambient_light_sky_contribution = 0.35
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.05
+	env.tonemap_white = 6.0
 	env.glow_enabled = true
 	env.glow_intensity = 0.7
 	env.glow_bloom = 0.05
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.85, 0.6, 0.5)
-	env.fog_density = 0.0025
+	env.fog_density = 0.0022
+	env.fog_sun_scatter = 0.35
+	env.fog_aerial_perspective = 0.6
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.05
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -127,18 +158,29 @@ func _setup_environment() -> void:
 	sun.light_energy = 1.25
 	sun.rotation_degrees = Vector3(-28.0, -50.0, 0.0)
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 140.0
+	sun.directional_shadow_max_distance = 160.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.shadow_blur = 1.5
+	sun.light_angular_distance = 0.6
 	add_child(sun)
 
 
 # ---------- Spawning ----------
 
-func _spawn_car(t: Transform3D, color: Color, is_police: bool) -> CarScript:
+func _spawn_car(t: Transform3D, color: Color, is_police: bool, kind: String = "sedan") -> CarScript:
 	var car: CarScript = CarScript.new()
-	car.setup(city, self, color, is_police)
+	car.setup(city, self, color, is_police, kind)
 	add_child(car)
 	car.teleport(t)
 	return car
+
+
+func _random_color() -> Color:
+	return CAR_COLORS[_rng.randi() % CAR_COLORS.size()]
+
+
+func _random_kind() -> String:
+	return CAR_KINDS[_rng.randi() % CAR_KINDS.size()]
 
 
 func _free_spot(p: Vector3, min_dist: float) -> bool:
@@ -157,8 +199,7 @@ func _spawn_traffic_car(is_police: bool) -> void:
 		if not _free_spot(p, 12.0):
 			continue
 		var d: Vector3 = (city.node_pos(seg[1]) - city.node_pos(seg[0])).normalized()
-		var color: Color = CAR_COLORS[_rng.randi() % CAR_COLORS.size()]
-		var car := _spawn_car(Transform3D(Basis.looking_at(d, Vector3.UP, true), p + Vector3(0, 0.8, 0)), color, is_police)
+		var car := _spawn_car(Transform3D(Basis.looking_at(d, Vector3.UP, true), p + Vector3(0, 0.8, 0)), _random_color(), is_police, "sedan" if is_police else _random_kind())
 		car.start_traffic(seg[0], seg[1])
 		car.linear_velocity = d * 8.0
 		if is_police:
@@ -229,7 +270,7 @@ func consume_touch_jump() -> bool:
 
 
 func respawn_player() -> void:
-	player.global_position = Vector3(0, 1.0, city.road_coord(3) + 8.0)
+	player.global_position = Vector3(0, 1.0, city.road_coord(3) + city.ROAD / 2.0 + 1.6)
 	player.velocity = Vector3.ZERO
 
 
@@ -271,6 +312,8 @@ func _try_enter_car() -> void:
 	traffic.erase(car)
 	police.erase(car)
 	car.set_player_control()
+	if not car.crashed.is_connected(audio.crash):
+		car.crashed.connect(audio.crash)
 	player_car = car
 	player.set_active(false)
 	cam_rig.target = car
@@ -330,18 +373,61 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_check_red_light(delta)
 	_update_police(delta)
 	_check_bust(delta)
 	_traffic_t -= delta
 	if _traffic_t <= 0.0:
 		_traffic_t = 2.0
-		traffic = traffic.filter(func(c: CarScript) -> bool: return is_instance_valid(c) and c.mode == c.Mode.TRAFFIC)
+		var alive_t: Array[CarScript] = []
+		for c in traffic:
+			if is_instance_valid(c) and c.mode == c.Mode.TRAFFIC:
+				alive_t.append(c)
+		traffic = alive_t
 		if traffic.size() < TRAFFIC_COUNT:
 			_spawn_traffic_car(false)
 
 
+## Wjazd na skrzyżowanie na czerwonym świetle przy policji = gwiazdka.
+func _check_red_light(delta: float) -> void:
+	_red_cool = maxf(0.0, _red_cool - delta)
+	if player_car == null:
+		_in_box = false
+		return
+	var p := player_car.global_position
+	var n: Vector2i = city.nearest_node(p)
+	var c: Vector3 = city.node_pos(n)
+	var h: float = city.ROAD / 2.0
+	var inside := absf(p.x - c.x) < h and absf(p.z - c.z) < h
+	if inside and not _in_box:
+		var v := player_car.linear_velocity
+		v.y = 0.0
+		if v.length() > 5.0:
+			var ns := absf(v.z) > absf(v.x)
+			# Sprawdź, czy auto wjechało od strony swojego kierunku (a nie skręca w środku).
+			var entry := (p - c)
+			var from_side := absf(entry.z) > absf(entry.x) if ns else absf(entry.x) > absf(entry.z)
+			if from_side and city.light_state(ns) == 2 and _red_cool <= 0.0:
+				_red_cool = 4.0
+				var seen := false
+				for q in police:
+					if is_instance_valid(q) and q.global_position.distance_to(p) < 45.0:
+						seen = true
+						break
+				if seen:
+					Game.add_wanted(1)
+					Game.notify.emit("Przejazd na czerwonym! Policja to widziała.", Color(1, 0.45, 0.4))
+				else:
+					Game.notify.emit("Przejazd na czerwonym!", Color(1, 0.75, 0.5))
+	_in_box = inside
+
+
 func _update_police(delta: float) -> void:
-	police = police.filter(func(c: CarScript) -> bool: return is_instance_valid(c) and c != player_car)
+	var alive_p: Array[CarScript] = []
+	for c in police:
+		if is_instance_valid(c) and c != player_car:
+			alive_p.append(c)
+	police = alive_p
 	var want: int = POLICE_BY_LEVEL[Game.wanted]
 	var chasing := 0
 	for p in police:
@@ -401,7 +487,7 @@ func _busted() -> void:
 	Game.notify.emit("Mandat: $%d" % fine, Color(0.7, 0.8, 1.0))
 	if player_car:
 		_exit_car()
-	player.global_position = Vector3(city.road_coord(0) + 8.0, 0.5, city.road_coord(0) + 8.0)
+	player.global_position = Vector3(city.road_coord(0) + 10.0, 0.5, city.road_coord(0) + 10.0)
 	for p in police:
 		if is_instance_valid(p):
 			p.queue_free()

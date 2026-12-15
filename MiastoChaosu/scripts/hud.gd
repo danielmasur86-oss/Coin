@@ -200,7 +200,9 @@ func _process(delta: float) -> void:
 	_big_t -= delta
 	_big.modulate.a = clampf(_big_t, 0.0, 1.0)
 	if main and main.player_car:
-		_speed.text = "%d km/h" % roundi(main.player_car.linear_velocity.length() * 3.6)
+		var pc = main.player_car
+		var gtxt: String = "R" if pc.forward_speed() < -0.5 else ("N" if absf(pc.forward_speed()) < 0.3 else str(pc.gear))
+		_speed.text = "%d km/h  %s" % [roundi(pc.linear_velocity.length() * 3.6), gtxt]
 	else:
 		_speed.text = ""
 	if touch_enabled:
