@@ -11,7 +11,16 @@ const CURB := 0.2            # wysokość chodnika
 const PARK_LANE := 5.7       # odległość parkujących aut od osi ulicy
 const LIGHT_CYCLE := 24.0    # pełny cykl sygnalizacji (s)
 
-const BUILDING_SHADER := preload("res://shaders/building.gdshader")
+const BUILDING_SHADER := preload("res://shaders/building_model.gdshader")
+const LEAF_SHADER := preload("res://shaders/tree_leaves.gdshader")
+const BLD := "res://assets/buildings/"
+const TREES := "res://assets/trees/"
+# Modele Kenney: niskie kamienice, średnie biurowce, wieżowce.
+const LOW_MODELS := ["building-a", "building-e", "building-h", "building-k"]
+const MID_MODELS := ["building-i", "building-j", "building-l", "building-n"]
+const TOWER_MODELS := ["building-skyscraper-a", "building-skyscraper-b", "building-skyscraper-c", "building-skyscraper-d", "building-skyscraper-e"]
+const STREET_TREES := ["tree_default", "tree_oak", "tree_detailed", "tree_fat"]
+const PARK_TREES := ["tree_default", "tree_oak", "tree_detailed", "tree_fat", "tree_cone", "tree_pineRoundA", "tree_pineRoundC", "tree_pineTallC_detailed"]
 const ASPHALT_SHADER := preload("res://shaders/asphalt.gdshader")
 const SIDEWALK_SHADER := preload("res://shaders/sidewalk.gdshader")
 const TEX := "res://assets/textures/"
@@ -26,6 +35,7 @@ var _mat_cache := {}
 var _building_mats: Array[ShaderMaterial] = []
 var _static: StaticBody3D
 var _tower_mats: Array[ShaderMaterial] = []
+var _model_cache := {}
 var _grass_mat: ShaderMaterial
 var _sidewalk_mat: ShaderMaterial
 var _light_time := 0.0
@@ -260,28 +270,28 @@ func _multimesh(mesh: Mesh, material: Material, transforms: Array[Transform3D]) 
 # ---------- Budowa świata ----------
 
 func _make_building_materials() -> void:
-	# [styl, kolor ściany, kolor detali]; style: 0 tynk, 1 cegła, 2 beton, 3 szkło
+	# [faktura, kolor ściany]; faktury: 0 tynk, 1 cegła (kolor ze zdjęcia), 2 beton
 	var looks := [
-		[1, Color(0.55, 0.27, 0.2), Color(0.86, 0.82, 0.74)],
-		[1, Color(0.47, 0.25, 0.19), Color(0.9, 0.88, 0.82)],
-		[1, Color(0.62, 0.4, 0.3), Color(0.32, 0.3, 0.28)],
-		[0, Color(0.86, 0.8, 0.68), Color(0.96, 0.95, 0.92)],
-		[0, Color(0.74, 0.78, 0.8), Color(0.95, 0.95, 0.95)],
-		[0, Color(0.88, 0.72, 0.55), Color(0.97, 0.94, 0.88)],
-		[0, Color(0.68, 0.74, 0.62), Color(0.94, 0.94, 0.9)],
-		[2, Color(0.6, 0.6, 0.58), Color(0.3, 0.32, 0.34)],
-		[2, Color(0.5, 0.5, 0.5), Color(0.78, 0.78, 0.76)],
+		[1, Color(1, 1, 1)],
+		[1, Color(1, 1, 1)],
+		[0, Color(0.9, 0.84, 0.72)],
+		[0, Color(0.8, 0.84, 0.86)],
+		[0, Color(0.9, 0.76, 0.6)],
+		[0, Color(0.78, 0.82, 0.7)],
+		[0, Color(0.93, 0.91, 0.87)],
+		[0, Color(0.86, 0.66, 0.58)],
+		[2, Color(0.78, 0.77, 0.74)],
 	]
 	for i in looks.size():
-		_building_mats.append(_building_mat(looks[i][0], looks[i][1], looks[i][2], i))
+		_building_mats.append(_building_mat(looks[i][0], looks[i][1]))
 	var towers := [
-		[3, Color(0.4, 0.45, 0.5), Color(0.55, 0.58, 0.6)],
-		[3, Color(0.3, 0.36, 0.4), Color(0.2, 0.22, 0.24)],
-		[3, Color(0.45, 0.42, 0.38), Color(0.7, 0.65, 0.55)],
-		[2, Color(0.66, 0.65, 0.62), Color(0.35, 0.37, 0.4)],
+		[2, Color(0.82, 0.82, 0.8)],
+		[2, Color(0.7, 0.72, 0.74)],
+		[0, Color(0.92, 0.9, 0.86)],
+		[0, Color(0.78, 0.72, 0.64)],
 	]
 	for i in towers.size():
-		_tower_mats.append(_building_mat(towers[i][0], towers[i][1], towers[i][2], 20 + i))
+		_tower_mats.append(_building_mat(towers[i][0], towers[i][1]))
 	_grass_mat = ShaderMaterial.new()
 	_grass_mat.shader = GRASS_SHADER
 	_sidewalk_mat = ShaderMaterial.new()
@@ -290,22 +300,40 @@ func _make_building_materials() -> void:
 	_sidewalk_mat.set_shader_parameter("tex_normal", load(TEX + "concrete_normal.jpg"))
 
 
-func _building_mat(style: int, base: Color, trim: Color, i: int) -> ShaderMaterial:
+func _building_mat(style: int, tint: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = BUILDING_SHADER
-	m.set_shader_parameter("style", style)
-	m.set_shader_parameter("base_color", base)
-	m.set_shader_parameter("trim_color", trim)
-	m.set_shader_parameter("lit_ratio", rng.randf_range(0.18, 0.45))
-	m.set_shader_parameter("seed", float(i) * 13.7)
-	m.set_shader_parameter("win_w", 3.0 if style != 3 else 1.6)
-	m.set_shader_parameter("floor_h", 3.3 if style != 3 else 3.6)
+	m.set_shader_parameter("colormap", load(BLD + "Textures/colormap.png"))
+	m.set_shader_parameter("wall_tint", tint)
+	m.set_shader_parameter("tex_own_color", 1.0 if style == 1 else 0.0)
+	m.set_shader_parameter("lit_ratio", rng.randf_range(0.2, 0.45))
 	# Zdjęciowe faktury ścian (ambientCG, CC0): tynk, cegła, beton.
-	var tex_name: String = ["plaster", "brick", "concrete", "concrete"][style]
+	var tex_name: String = ["plaster", "brick", "concrete"][style]
+	var avg: Vector3 = [Vector3(0.711, 0.707, 0.678), Vector3(0.689, 0.552, 0.398), Vector3(0.366, 0.351, 0.336)][style]
+	m.set_shader_parameter("tex_avg", avg)
+	m.set_shader_parameter("tex_scale", [3.5, 2.2, 3.0][style])
 	m.set_shader_parameter("wall_color", load(TEX + tex_name + "_color.jpg"))
 	m.set_shader_parameter("wall_normal", load(TEX + tex_name + "_normal.jpg"))
-	m.set_shader_parameter("roof_color", load(TEX + "concrete_color.jpg"))
 	return m
+
+
+## Siatka z pliku GLB (pierwszy MeshInstance3D w scenie) + jej wymiary.
+func model_mesh(path: String) -> Dictionary:
+	if _model_cache.has(path):
+		return _model_cache[path]
+	var scene: Node = load(path).instantiate()
+	var found := {}
+	var stack: Array[Node] = [scene]
+	while not stack.is_empty() and found.is_empty():
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D:
+			var mi: MeshInstance3D = n
+			found = {"mesh": mi.mesh, "aabb": mi.mesh.get_aabb(), "xf": mi.transform}
+		for ch in n.get_children():
+			stack.append(ch)
+	scene.free()
+	_model_cache[path] = found
+	return found
 
 
 func _build_ground() -> void:
@@ -342,61 +370,69 @@ func _build_block(b: Vector2i) -> void:
 	var inner := BLOCK - 6.0
 	if rng.randf() < 0.22:
 		var s := rng.randf_range(0.72, 0.92)
-		_building(c, Vector2(inner * s, inner * s), true)
+		var dirs := [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]
+		_building(c, Vector2(inner * s, inner * s), dirs[rng.randi() % 4], true)
 	else:
 		var ls := (inner - 1.0) / 2.0
 		for ix in 2:
 			for iz in 2:
 				var off := Vector3((ix - 0.5) * (ls + 1.0), 0, (iz - 0.5) * (ls + 1.0))
-				var fp := Vector2(ls - rng.randf_range(0.0, 2.5), ls - rng.randf_range(0.0, 2.5))
+				var fp := Vector2(ls - rng.randf_range(0.0, 1.5), ls - rng.randf_range(0.0, 1.5))
 				# Budynek przesunięty do linii zabudowy (pierzeja przy ulicy).
 				off.x += signf(off.x) * (ls - fp.x) / 2.0
 				off.z += signf(off.z) * (ls - fp.y) / 2.0
-				_building(c + off, fp, false)
+				# Front (drzwi) w stronę jednej z dwóch ulic przy narożnej działce.
+				var face := Vector3(signf(off.x), 0, 0) if rng.randf() < 0.5 else Vector3(0, 0, signf(off.z))
+				_building(c + off, fp, face, false)
 
 
-func _building(pos: Vector3, fp: Vector2, tower: bool) -> void:
+## Budynek z modelu GLB wpasowany w działkę: front (+Z modelu) w stronę ulicy.
+func _building(pos: Vector3, fp: Vector2, face: Vector3, tower: bool) -> void:
 	var center_factor := 1.0 - clampf(Vector2(pos.x, pos.z).length() / (half * 1.2), 0.0, 1.0)
-	var floors := rng.randi_range(3, 6) + int(center_factor * rng.randf_range(2.0, 12.0))
 	var m: ShaderMaterial
+	var name: String
 	if tower:
-		floors += rng.randi_range(6, 12)
+		name = TOWER_MODELS[rng.randi() % TOWER_MODELS.size()]
 		m = _tower_mats[rng.randi() % _tower_mats.size()]
 	else:
+		var list: Array = MID_MODELS if rng.randf() < 0.25 + center_factor * 0.7 else LOW_MODELS
+		name = list[rng.randi() % list.size()]
 		m = _building_mats[rng.randi() % _building_mats.size()]
-	var h := 4.4 + floors * 3.3
-	_add_box(Vector3(fp.x, h, fp.y), pos + Vector3(0, CURB + h / 2.0, 0), m)
-	var top := CURB + h
-	var trim_col: Color = m.get_shader_parameter("trim_color")
-	# Attyka / gzyms wieńczący.
-	_add_box(Vector3(fp.x + 0.5, 0.7, fp.y + 0.5), pos + Vector3(0, top + 0.35, 0), mat(trim_col.darkened(0.15), 0.8), false)
-	# Uskoki wieżowca: coraz węższe kondygnacje.
+	var md := model_mesh(BLD + name + ".glb")
+	var ab: AABB = md["aabb"]
+	var along_x := absf(face.z) > 0.5          # fasada biegnie wzdłuż osi X świata
+	var flen := fp.x if along_x else fp.y        # długość pierzei
+	var fdep := fp.y if along_x else fp.x        # głębokość działki
+	var sx := flen / ab.size.x
+	var sz := fdep / ab.size.z
+	var base := minf(sx, sz)
+	sx = minf(sx, base * 1.3)
+	sz = minf(sz, base * 1.3)
+	var sy := sqrt(sx * sz) * rng.randf_range(0.9, 1.15) * (1.0 + center_factor * (0.25 if not tower else 0.1))
+	var yaw := atan2(face.x, face.z)
+	var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(sx, sy, sz))
+	# Front równo z linią zabudowy.
+	var spare := fdep - ab.size.z * sz
+	var p := pos + face * spare / 2.0
+	var center_local := ab.get_center()
+	var xf := Transform3D(basis, Vector3.ZERO)
+	var origin := p - xf * Vector3(center_local.x, 0, center_local.z) + Vector3(0, CURB - ab.position.y * sy, 0)
+	var mi := MeshInstance3D.new()
+	mi.mesh = md["mesh"]
+	mi.transform = Transform3D(basis, origin)
+	mi.material_override = m
+	add_child(mi)
+	var w := ab.size.x * sx
+	var d := ab.size.z * sz
+	var h := ab.size.y * sy
+	var size := Vector3(w, h, d) if along_x else Vector3(d, h, w)
+	_add_collider_box(size, p + Vector3(0, CURB + h / 2.0, 0))
 	if tower:
-		var sz := fp
-		var tiers := rng.randi_range(1, 2)
-		for t in tiers:
-			sz *= rng.randf_range(0.62, 0.78)
-			var th := rng.randf_range(8.0, 20.0)
-			_add_box(Vector3(sz.x, th, sz.y), pos + Vector3(0, top + th / 2.0, 0), m)
-			top += th
-			_add_box(Vector3(sz.x + 0.4, 0.6, sz.y + 0.4), pos + Vector3(0, top + 0.3, 0), mat(trim_col.darkened(0.2), 0.8), false)
-		var ant := CylinderMesh.new()
-		ant.top_radius = 0.08
-		ant.bottom_radius = 0.15
-		ant.height = 10.0
-		_add_mesh(ant, pos + Vector3(0, top + 5.6, 0), mat(Color(0.3, 0.3, 0.3)))
+		# Lampa ostrzegawcza dla samolotów na dachu wieżowca.
 		var blink := SphereMesh.new()
 		blink.radius = 0.35
 		blink.height = 0.7
-		_add_mesh(blink, pos + Vector3(0, top + 10.8, 0), mat(Color.RED, 0.5, Color.RED, 4.0))
-	# Urządzenia na dachu: klimatyzatory, wyjście na dach, zbiornik.
-	var roof_items := rng.randi_range(1, 3)
-	for i in roof_items:
-		var off := Vector3(rng.randf_range(-fp.x / 4.0, fp.x / 4.0), 0, rng.randf_range(-fp.y / 4.0, fp.y / 4.0))
-		var s := Vector3(rng.randf_range(1.5, 3.5), rng.randf_range(1.0, 2.6), rng.randf_range(1.5, 3.0))
-		if tower:
-			off *= 0.4
-		_add_box(s, pos + off + Vector3(0, CURB + h + 0.7 + s.y / 2.0, 0), mat(Color(0.5, 0.5, 0.52), 0.6), false)
+		_add_mesh(blink, p + Vector3(0, CURB + h + 0.4, 0), mat(Color.RED, 0.5, Color.RED, 4.0))
 
 
 func _build_park(c: Vector3) -> void:
@@ -429,7 +465,7 @@ func _build_park(c: Vector3) -> void:
 		var p := c + Vector3(rng.randf_range(-15.0, 15.0), 0, rng.randf_range(-15.0, 15.0))
 		if Vector2(p.x - c.x, p.z - c.z).length() < 7.0 or absf(p.x - c.x) < 2.2 or absf(p.z - c.z) < 2.2:
 			continue
-		_tree_specs.append([p + Vector3(0, CURB, 0), rng.randf_range(0.9, 1.3)])
+		_tree_specs.append([p + Vector3(0, CURB, 0), rng.randf_range(0.85, 1.25), PARK_TREES[rng.randi() % PARK_TREES.size()]])
 		placed += 1
 	for k in 4:
 		var a := k * PI / 2.0
@@ -638,55 +674,52 @@ func _build_street_furniture() -> void:
 	_build_small_props(bins, hydrants)
 
 
+## Drzewa z modeli Kenney (Nature Kit): jeden MultiMesh na gatunek, korona
+## i pień z własnymi materiałami, kolor liści losowany dla każdego drzewa.
 func _build_trees(specs: Array) -> void:
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.14
-	trunk.bottom_radius = 0.22
-	trunk.height = 3.2
-	trunk.radial_segments = 7
-	var crown := SphereMesh.new()
-	crown.radius = 1.0
-	crown.height = 2.0
-	crown.radial_segments = 9
-	crown.rings = 6
-	var trunks: Array[Transform3D] = []
-	var crowns: Array[Transform3D] = []
-	var crown_cols: Array[Color] = []
+	var groups := {}
 	for sp in specs:
 		var p: Vector3 = sp[0]
 		var sc: float = sp[1]
-		trunks.append(Transform3D(Basis().scaled(Vector3(sc, sc, sc)), p + Vector3(0, 1.6 * sc, 0)))
+		var kind: String = sp[2] if sp.size() > 2 else STREET_TREES[rng.randi() % STREET_TREES.size()]
+		if not groups.has(kind):
+			groups[kind] = []
+		groups[kind].append([p, sc])
 		_add_collider_cylinder(0.25, 3.0, p + Vector3(0, 1.5, 0))
-		var g := rng.randf_range(-0.05, 0.08)
-		var blobs := 4
-		for i in blobs:
-			var a := rng.randf() * TAU
-			var r := rng.randf_range(1.1, 1.7) * sc
-			var off := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.3, 0.9) * sc
-			off.y = (3.3 + rng.randf_range(0.0, 1.4)) * sc
-			if i == 0:
-				off = Vector3(0, 4.0 * sc, 0)
-				r = 1.8 * sc
-			var bs := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(r, r * rng.randf_range(0.75, 0.95), r))
-			crowns.append(Transform3D(bs, p + off))
-			var shade := rng.randf_range(-0.03, 0.03)
-			crown_cols.append(Color(0.17 + g + shade, 0.36 + g + shade, 0.12 + shade * 0.5))
-	_multimesh(trunk, mat(Color(0.3, 0.22, 0.15), 0.95), trunks)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = crown
-	mm.instance_count = crowns.size()
-	for i in crowns.size():
-		mm.set_instance_transform(i, crowns[i])
-		mm.set_instance_color(i, crown_cols[i])
-	var cm := StandardMaterial3D.new()
-	cm.vertex_color_use_as_albedo = true
-	cm.roughness = 0.95
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = cm
-	add_child(mmi)
+	var bark := mat(Color(0.3, 0.22, 0.15), 0.95)
+	var leaves := ShaderMaterial.new()
+	leaves.shader = LEAF_SHADER
+	for kind in groups:
+		var md := model_mesh(TREES + kind + ".glb")
+		var src: Mesh = md["mesh"]
+		var ab: AABB = md["aabb"]
+		var conifer: bool = kind.contains("pine") or kind.contains("cone")
+		var mesh := ArrayMesh.new()
+		for si in src.get_surface_count():
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(si))
+			var mname := src.surface_get_material(si).resource_name if src.surface_get_material(si) else ""
+			mesh.surface_set_material(si, leaves if mname.contains("leaf") else bark)
+		var list: Array = groups[kind]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = mesh
+		mm.instance_count = list.size()
+		# Wysokość docelowa ok. 7-9 m (iglaste nieco wyższe).
+		var base_s := (8.0 if conifer else 7.5) / ab.size.y
+		for i in list.size():
+			var p: Vector3 = list[i][0]
+			var s: float = base_s * list[i][1] * rng.randf_range(0.9, 1.1)
+			var bs := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.1), s))
+			mm.set_instance_transform(i, Transform3D(bs, p))
+			var g := rng.randf_range(-0.04, 0.06)
+			var col := Color(0.3 + g, 0.47 + g, 0.17 + g * 0.5)
+			if conifer:
+				col = Color(0.2 + g * 0.5, 0.36 + g, 0.2)
+			mm.set_instance_color(i, col.srgb_to_linear())
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		add_child(mmi)
 
 
 func _build_benches(xf: Array[Transform3D]) -> void:

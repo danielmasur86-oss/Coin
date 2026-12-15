@@ -39,7 +39,15 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
 - **Postacie z animacją szkieletową**: gracz i piesi mają model z kośćmi (Kenney Animated Characters) w kilku strojach. Chód powstaje z miksu animacji stania i biegu, więc krok płynnie rośnie z prędkością.
 - **Zdjęciowe tekstury PBR** (ambientCG) z mapami normalnych: popękany asfalt, beton chodników i krawężników, cegła, tynk i beton na ścianach, dachy. Asfalt łączy dwie skale tekstury, żeby nie było widać powtórzeń.
 
+### Budynki i drzewa z modeli (wersja 5)
+- Kamienice, biurowce i wieżowce to modele GLB z Kenney City Kit Commercial (13 rodzajów). Każdy jest skalowany do swojej działki, odwrócony frontem (drzwiami) do ulicy, a w centrum miasta stoją wyższe budynki.
+- Shader `building_model.gdshader` bierze kolory z palety modelu, ale na jasne ściany nakłada zdjęciową fakturę tynku, cegły albo betonu w kolorze danej kamienicy. Szyby są ciemne i odbijają niebo, a nocą część okien świeci. Po deszczu ściany i dachy ciemnieją.
+- Drzewa (liściaste przy ulicach, a w parkach także iglaste) to modele z Kenney Nature Kit. Każdy gatunek rysuje jeden MultiMesh. Każde drzewo ma trochę inny kolor liści, a korony kołyszą się na wietrze, mocniej w deszczu.
+- Ograniczenie: to modele w stylu low-poly, a nie fotogrametria. Wyglądają spójnie z autami i postaciami Kenney, ale nie jak skan prawdziwego miasta.
+
 ## Licencje zasobów
+- Budynki: [Kenney – City Kit (Commercial)](https://kenney.nl/assets/city-kit-commercial), CC0 (`assets/buildings/License-Kenney-CityKitCommercial.txt`).
+- Drzewa: [Kenney – Nature Kit](https://kenney.nl/assets/nature-kit), CC0 (`assets/trees/License-Kenney-NatureKit.txt`).
 - Auta i części: [Kenney – Car Kit](https://kenney.nl/assets/car-kit), CC0 (`assets/vehicles/License-Kenney-CarKit.txt`).
 - Postacie i animacje: [Kenney – Animated Characters](https://kenney.nl/assets/animated-characters-1) (autor Kay Lousberg), CC0 (`assets/characters/License-Kenney-AnimatedCharacters.txt`).
 - Tekstury: [ambientCG](https://ambientcg.com), CC0 1.0, w wersji przygotowanej przez repozytorium `itz019/tls-textures` (`assets/textures/SOURCE-ambientCG.md`).
@@ -71,7 +79,8 @@ scripts/pedestrian.gd  – piesi
 scripts/mission.gd     – misje kurierskie
 scripts/coin.gd        – monety
 scripts/hud.gd, ui/    – interfejs, minimapa, gwiazdki, sterowanie dotykowe
-shaders/building.gdshader – okna budynków
+shaders/building_model.gdshader – elewacje i okna budynków z modeli
+shaders/tree_leaves.gdshader – liście drzew (kolor, wiatr, deszcz)
 tests/                 – automatyczny test rozgrywki i zrzuty ekranu
 web/                   – eksport wersji przeglądarkowej
 ```
