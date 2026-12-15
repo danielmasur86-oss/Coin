@@ -1,108 +1,94 @@
 extends RefCounted
-## Postać człowieka z prostych brył: tułów, głowa z włosami, ręce i nogi ze stawami
-## (bark/łokieć, biodro/kolano), buty. Animacja chodu i biegu.
+## Postać człowieka: model z kośćmi z Kenney Animated Characters (CC0, www.kenney.nl)
+## z jedną z kilku skór (tekstur ubrań) i animacjami stania i biegu. Chód to bieg
+## zmiksowany ze staniem i spowolniony (AnimationTree), więc krok płynnie rośnie z prędkością.
+
+const MODEL := "res://assets/characters/characterMedium.fbx"
+const ANIMS := {"idle": "res://assets/characters/idle.fbx", "run": "res://assets/characters/run.fbx"}
+const SKINS_DIR := "res://assets/characters/skins/"
+const CIVILIAN_SKINS := ["survivorFemaleA", "survivorMaleB", "skaterFemaleA", "skaterMaleA"]
+const MODEL_HEIGHT := 3.76      # wysokość modelu w jego jednostkach
+
+static var _library: AnimationLibrary
+static var _skin_mats := {}
 
 
-static func _mat(c: Color, rough: float = 0.8) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = rough
-	return m
+static func _get_library() -> AnimationLibrary:
+	if _library != null:
+		return _library
+	_library = AnimationLibrary.new()
+	for key in ANIMS:
+		var sc: Node = (load(ANIMS[key]) as PackedScene).instantiate()
+		var ap: AnimationPlayer = sc.find_child("AnimationPlayer", true, false)
+		var best: Animation = null
+		for a in ap.get_animation_list():
+			var an := ap.get_animation(a)
+			if best == null or an.length > best.length:
+				best = an
+		var copy: Animation = best.duplicate(true)
+		copy.loop_mode = Animation.LOOP_LINEAR
+		_library.add_animation(key, copy)
+		sc.free()
+	return _library
 
 
-static func _capsule(r: float, h: float) -> CapsuleMesh:
-	var c := CapsuleMesh.new()
-	c.radius = r
-	c.height = maxf(h, r * 2.0)
-	c.radial_segments = 10
-	c.rings = 4
-	return c
+static func _skin_material(skin_name: String) -> StandardMaterial3D:
+	if not _skin_mats.has(skin_name):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load(SKINS_DIR + skin_name + ".png")
+		m.roughness = 0.85
+		_skin_mats[skin_name] = m
+	return _skin_mats[skin_name]
 
 
-static func _part(parent: Node3D, mesh: Mesh, m: Material, pos: Vector3, scale: Vector3 = Vector3.ONE) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = m
-	mi.position = pos
-	mi.scale = scale
-	mi.visibility_range_end = 75.0
-	parent.add_child(mi)
-	return mi
-
-
-static func _pivot(parent: Node3D, pos: Vector3) -> Node3D:
-	var n := Node3D.new()
-	n.position = pos
-	parent.add_child(n)
-	return n
-
-
-## Buduje postać (stopy na y=0, twarz w stronę +Z). Zwraca słownik stawów do animacji.
-static func build(root: Node3D, top: Color, bottom: Color, skin: Color, hair: Color, height: float = 1.78, wide: float = 1.0) -> Dictionary:
-	var s := height / 1.78
-	var body := Node3D.new()
+## Buduje postać (stopy na y=0, twarz w stronę +Z). Kolory są ignorowane – wygląd daje skóra
+## (skin_name; pusta = losowa skóra cywila). Zwraca dane do animate().
+static func build(root: Node3D, _top: Color, _bottom: Color, _skin: Color, _hair: Color, height: float = 1.78, wide: float = 1.0, skin_name: String = "") -> Dictionary:
+	if skin_name == "":
+		skin_name = CIVILIAN_SKINS[randi() % CIVILIAN_SKINS.size()]
+	var s := height / MODEL_HEIGHT
+	var body: Node3D = (load(MODEL) as PackedScene).instantiate()
 	body.scale = Vector3(s * wide, s, s * wide)
 	root.add_child(body)
-	var top_m := _mat(top)
-	var bottom_m := _mat(bottom)
-	var skin_m := _mat(skin, 0.6)
-	var hair_m := _mat(hair, 0.9)
-	var shoe_m := _mat(Color(0.08, 0.07, 0.07), 0.5)
+	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = _skin_material(skin_name)
+		mi.visibility_range_end = 80.0
 
-	# Tułów (lekko spłaszczony) i miednica.
-	_part(body, _capsule(0.2, 0.62), top_m, Vector3(0, 1.22, 0), Vector3(1.15, 1.0, 0.75))
-	_part(body, _capsule(0.17, 0.36), bottom_m, Vector3(0, 0.93, 0), Vector3(1.15, 1.0, 0.8))
-	_part(body, _capsule(0.06, 0.14), skin_m, Vector3(0, 1.53, 0))
-	var head := SphereMesh.new()
-	head.radius = 0.115
-	head.height = 0.25
-	_part(body, head, skin_m, Vector3(0, 1.66, 0.01))
-	var hair_mesh := SphereMesh.new()
-	hair_mesh.radius = 0.122
-	hair_mesh.height = 0.17
-	_part(body, hair_mesh, hair_m, Vector3(0, 1.72, -0.012))
-	var nose := BoxMesh.new()
-	nose.size = Vector3(0.03, 0.05, 0.04)
-	_part(body, nose, skin_m, Vector3(0, 1.65, 0.12))
+	var ap := AnimationPlayer.new()
+	body.add_child(ap)
+	ap.root_node = NodePath("..")
+	ap.add_animation_library("", _get_library())
 
-	var legs: Array[Node3D] = []
-	var knees: Array[Node3D] = []
-	var arms: Array[Node3D] = []
-	var elbows: Array[Node3D] = []
-	for side in [-1.0, 1.0]:
-		var hip := _pivot(body, Vector3(0.1 * side, 0.9, 0))
-		_part(hip, _capsule(0.075, 0.46), bottom_m, Vector3(0, -0.2, 0))
-		var knee := _pivot(hip, Vector3(0, -0.42, 0))
-		_part(knee, _capsule(0.06, 0.44), bottom_m, Vector3(0, -0.2, 0))
-		var shoe := BoxMesh.new()
-		shoe.size = Vector3(0.1, 0.08, 0.24)
-		_part(knee, shoe, shoe_m, Vector3(0, -0.44, 0.04))
-		legs.append(hip)
-		knees.append(knee)
-		var sh := _pivot(body, Vector3(0.27 * side, 1.43, 0))
-		_part(sh, _capsule(0.055, 0.32), top_m, Vector3(0, -0.14, 0))
-		var el := _pivot(sh, Vector3(0, -0.29, 0))
-		_part(el, _capsule(0.045, 0.3), skin_m, Vector3(0, -0.13, 0))
-		arms.append(sh)
-		elbows.append(el)
-	return {"body": body, "legs": legs, "knees": knees, "arms": arms, "elbows": elbows}
+	var tree := AnimationTree.new()
+	var bt := AnimationNodeBlendTree.new()
+	var idle := AnimationNodeAnimation.new()
+	idle.animation = "idle"
+	var run := AnimationNodeAnimation.new()
+	run.animation = "run"
+	var blend := AnimationNodeBlend2.new()
+	var scale := AnimationNodeTimeScale.new()
+	bt.add_node("idle", idle, Vector2(0, 0))
+	bt.add_node("run", run, Vector2(0, 150))
+	bt.add_node("blend", blend, Vector2(200, 50))
+	bt.add_node("scale", scale, Vector2(400, 50))
+	bt.connect_node("blend", 0, "idle")
+	bt.connect_node("blend", 1, "run")
+	bt.connect_node("scale", 0, "blend")
+	bt.connect_node("output", 0, "scale")
+	tree.tree_root = bt
+	body.add_child(tree)
+	tree.anim_player = tree.get_path_to(ap)
+	tree.active = true
+	tree.set("parameters/blend/blend_amount", 0.0)
+	tree.set("parameters/scale/scale", 1.0)
+	return {"body": body, "tree": tree, "skin": skin_name}
 
 
-## phase – postęp kroku (radiany), amount 0..1 – jak szybko (0 = stoi, 1 = bieg).
-static func animate(j: Dictionary, phase: float, amount: float) -> void:
-	var swing := sin(phase) * (0.35 + 0.35 * amount) * minf(1.0, amount * 3.0)
-	var legs: Array[Node3D] = j["legs"]
-	var knees: Array[Node3D] = j["knees"]
-	var arms: Array[Node3D] = j["arms"]
-	var elbows: Array[Node3D] = j["elbows"]
-	for i in 2:
-		var sgn := 1.0 if i == 0 else -1.0
-		legs[i].rotation.x = swing * sgn
-		# Kolano zgina się, gdy noga idzie do przodu.
-		knees[i].rotation.x = maxf(0.0, sin(phase + (0.0 if i == 0 else PI) - 0.6)) * (0.5 + 0.6 * amount) * minf(1.0, amount * 3.0)
-		arms[i].rotation.x = -swing * sgn * 0.9
-		arms[i].rotation.z = (0.08 + 0.04 * amount) * (-sgn)
-		elbows[i].rotation.x = -(0.25 + 0.9 * amount) * minf(1.0, amount * 3.0 + 0.3)
-	var body: Node3D = j["body"]
-	body.position.y = absf(sin(phase)) * 0.04 * amount
-	body.rotation.x = 0.12 * amount
+## phase – nieużywane (animacja sama się przesuwa), amount 0..1 – jak szybko (0 = stoi, 1 = bieg).
+static func animate(j: Dictionary, _phase: float, amount: float) -> void:
+	var tree: AnimationTree = j.get("tree")
+	if tree == null:
+		return
+	var b := clampf(amount * 2.6, 0.0, 1.0)
+	tree.set("parameters/blend/blend_amount", b)
+	tree.set("parameters/scale/scale", 0.55 + amount * 1.05 if b > 0.02 else 1.0)

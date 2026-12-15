@@ -3,7 +3,6 @@ extends Node3D
 ## latarnie zapalane o zmierzchu (prawdziwe światła przy kamerze),
 ## deszcz z kroplami, mokrą nawierzchnią i kałużami.
 
-const CarScript := preload("res://scripts/car.gd")
 
 const DAY_LENGTH := 960.0          # sekund na pełną dobę (1 h gry = 40 s)
 const LAMP_LIGHTS := 12            # ile latarni świeci prawdziwym światłem naraz
@@ -185,7 +184,6 @@ func _apply(_first: bool) -> void:
 
 	if main and main.city:
 		main.city.lamp_mat.emission_energy_multiplier = lerpf(0.4, 6.0, Game.night)
-	CarScript.head_material().emission_energy_multiplier = lerpf(1.5, 7.0, Game.night)
 
 
 func _update_lamps(cp: Vector3) -> void:

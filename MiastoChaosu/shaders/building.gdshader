@@ -11,6 +11,9 @@ uniform float seed = 0.0;
 uniform int style = 0;            // 0 tynk, 1 cegła, 2 beton, 3 szkło
 uniform float floor_h = 3.3;
 uniform float win_w = 3.0;
+uniform sampler2D wall_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wall_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D roof_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform float night;
 global uniform float wetness;
 
@@ -29,6 +32,9 @@ void fragment() {
 	vec3 glow = vec3(0.0);
 	float h = 0.0;
 	float near = 1.0 - smoothstep(25.0, 70.0, length(VERTEX));
+	float plain = 1.0;          // 1 = goła ściana (tam działa mapa normalnych)
+	vec2 wuv = vec2(0.0);
+	vec3 tn_t = vec3(1.0, 0.0, 0.0);
 	if (abs(wnorm.y) < 0.5) {
 		float u = abs(wnorm.x) > 0.5 ? wpos.z : wpos.x;
 		float y = wpos.y - 0.2;
@@ -38,26 +44,16 @@ void fragment() {
 		vec2 f = fract(cell);
 		vec2 id = floor(cell);
 
-		// Faktura ściany.
-		if (style == 1) {
-			vec2 b = vec2(u / 0.25, y / 0.075);
-			b.x += step(1.0, mod(floor(b.y), 2.0)) * 0.5;
-			vec2 bf = fract(b);
-			// Z daleka cegły się zlewają (bez migotania / mory).
-			float fw = max(fwidth(b.x), fwidth(b.y));
-			float detail = 1.0 - smoothstep(0.25, 0.6, fw);
-			float mortar = clamp(step(bf.x, 0.06) + step(bf.y, 0.12), 0.0, 1.0);
-			col *= mix(1.0, 0.85 + hash12(floor(b) + seed) * 0.3, detail);
-			col = mix(col, vec3(0.72, 0.7, 0.66), mortar * detail + 0.12 * (1.0 - detail));
-			float soft_mortar = smoothstep(0.1, 0.0, bf.x) + smoothstep(0.18, 0.0, bf.y);
-			h -= clamp(soft_mortar, 0.0, 1.0) * 0.008 * detail;
-		} else if (style == 2) {
+		// Faktura ściany ze zdjęcia (ambientCG, CC0), zabarwiona kolorem budynku.
+		vec3 avg = style == 1 ? vec3(0.689, 0.552, 0.398) : (style == 0 ? vec3(0.711, 0.707, 0.678) : vec3(0.366, 0.351, 0.336));
+		float tscale = style == 1 ? 3.2 : (style == 0 ? 3.5 : 3.0);
+		wuv = vec2(u, y) / tscale + seed * 0.13;
+		tn_t = abs(wnorm.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+		col *= clamp(texture(wall_color, wuv).rgb / avg, 0.0, 1.6);
+		if (style == 2) {
 			vec2 pnl = fract(vec2(u / 3.0, y / 1.65));
 			float seam = step(pnl.x, 0.012) + step(pnl.y, 0.02);
-			col *= 0.92 + fbm(vec2(u, y) * 0.8) * 0.16;
 			col *= 1.0 - clamp(seam, 0.0, 1.0) * 0.25;
-		} else {
-			col *= 0.94 + fbm(vec2(u, y) * 0.6 + seed) * 0.12;
 		}
 
 		if (style == 3 && !ground) {
@@ -67,6 +63,7 @@ void fragment() {
 			col = mix(glass, trim_color * 0.6, clamp(mull, 0.0, 1.0));
 			rough = mix(0.05, 0.4, clamp(mull, 0.0, 1.0));
 			metal = 0.6;
+			plain = 0.0;
 			float hr = hash12(id * 1.3 + seed);
 			glow = vec3(1.0, 0.85, 0.6) * step(hr, lit_ratio * 0.6) * 0.25 * (1.0 - clamp(mull, 0.0, 1.0));
 		} else if (!ground) {
@@ -84,6 +81,7 @@ void fragment() {
 			float blinds = step(0.7, hash12(id * 5.1 + seed)) * step(0.5, fract(f.y * 18.0)) * 0.05;
 			vec3 wcol = inside + blinds;
 			col = mix(col, wcol, inwin);
+			plain *= 1.0 - max(inwin, sill);
 			h += (-inwin * 0.08 + frame * 0.06 + sill * 0.05);
 			col = mix(col, trim_color, max(frame, mid));
 			col = mix(col, trim_color * 0.9, sill);
@@ -109,6 +107,7 @@ void fragment() {
 			shop_inside += step(0.7, fract(y * 1.6)) * step(0.5, y) * 0.04;
 			col = mix(col, vec3(0.12, 0.12, 0.13), step(3.2, y) * step(y, 3.35));
 			col = mix(col, shop_inside, shopwin);
+			plain *= 1.0 - max(shopwin, awning);
 			col = mix(col, vec3(0.07), door * shopwin);
 			col = mix(col, aw * (0.85 + 0.15 * step(0.5, fract(u * 1.5))), awning * step(0.5, sid + 0.2));
 			rough = mix(rough, 0.05, shopwin);
@@ -125,10 +124,14 @@ void fragment() {
 		col *= 0.95 + 0.05 * smoothstep(0.0, 12.0, y);
 	} else {
 		// Dach: papa / żwir.
-		col = vec3(0.26, 0.26, 0.27) * (0.85 + 0.3 * fbm(wpos.xz * 0.5)) * mix(1.0, 0.7, wetness);
+		col = texture(roof_color, wpos.xz / 4.0).rgb * 0.75 * (0.85 + 0.3 * fbm(wpos.xz * 0.5)) * mix(1.0, 0.7, wetness);
+		plain = 0.0;
 		rough = mix(0.95, 0.35, wetness);
 	}
 	NORMAL = bump_normal(VERTEX, NORMAL, h * near);
+	if (plain > 0.01) {
+		NORMAL = world_normal_map(texture(wall_normal, wuv).rgb, NORMAL, tn_t, vec3(0.0, 1.0, 0.0), VIEW_MATRIX, plain * mix(0.3, 1.2, near));
+	}
 	ALBEDO = col;
 	ROUGHNESS = rough;
 	METALLIC = metal;

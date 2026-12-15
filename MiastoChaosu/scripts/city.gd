@@ -14,6 +14,7 @@ const LIGHT_CYCLE := 24.0    # pełny cykl sygnalizacji (s)
 const BUILDING_SHADER := preload("res://shaders/building.gdshader")
 const ASPHALT_SHADER := preload("res://shaders/asphalt.gdshader")
 const SIDEWALK_SHADER := preload("res://shaders/sidewalk.gdshader")
+const TEX := "res://assets/textures/"
 const GRASS_SHADER := preload("res://shaders/grass.gdshader")
 
 var half := N * P / 2.0
@@ -285,6 +286,8 @@ func _make_building_materials() -> void:
 	_grass_mat.shader = GRASS_SHADER
 	_sidewalk_mat = ShaderMaterial.new()
 	_sidewalk_mat.shader = SIDEWALK_SHADER
+	_sidewalk_mat.set_shader_parameter("tex_color", load(TEX + "concrete_color.jpg"))
+	_sidewalk_mat.set_shader_parameter("tex_normal", load(TEX + "concrete_normal.jpg"))
 
 
 func _building_mat(style: int, base: Color, trim: Color, i: int) -> ShaderMaterial:
@@ -297,6 +300,11 @@ func _building_mat(style: int, base: Color, trim: Color, i: int) -> ShaderMateri
 	m.set_shader_parameter("seed", float(i) * 13.7)
 	m.set_shader_parameter("win_w", 3.0 if style != 3 else 1.6)
 	m.set_shader_parameter("floor_h", 3.3 if style != 3 else 3.6)
+	# Zdjęciowe faktury ścian (ambientCG, CC0): tynk, cegła, beton.
+	var tex_name: String = ["plaster", "brick", "concrete", "concrete"][style]
+	m.set_shader_parameter("wall_color", load(TEX + tex_name + "_color.jpg"))
+	m.set_shader_parameter("wall_normal", load(TEX + tex_name + "_normal.jpg"))
+	m.set_shader_parameter("roof_color", load(TEX + "concrete_color.jpg"))
 	return m
 
 
@@ -307,6 +315,9 @@ func _build_ground() -> void:
 	am.set_shader_parameter("road_pitch", P)
 	am.set_shader_parameter("half_size", half)
 	am.set_shader_parameter("lane", LANE)
+	am.set_shader_parameter("tex_color", load(TEX + "asphalt_color.jpg"))
+	am.set_shader_parameter("tex_normal", load(TEX + "asphalt_normal.jpg"))
+	am.set_shader_parameter("tex_rough", load(TEX + "asphalt_roughness.jpg"))
 	# Jezdnia w kafelkach: każdy dostaje światła latarni ze swojej okolicy
 	# (renderer Compatibility ogranicza liczbę świateł na obiekt).
 	var tiles := N + 1

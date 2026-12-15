@@ -34,6 +34,17 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
 - **Piesi** przechodzą przez jezdnię po pasach, gdy auta mają czerwone. Auta zatrzymują się przed pieszymi, a piesi uskakują przed rozpędzonym autem.
 - **Faktury z reliefem**: wgłębione fugi cegieł i płyt, wnęki okien, ziarno asfaltu.
 
+### Modele 3D i tekstury (wersja 4)
+- **Auta to modele 3D** z Kenney Car Kit: sedan, hatchback, dwa SUV-y, van, dostawczak, auto sportowe, taksówka i radiowóz. Modele są przeskalowane do prawdziwych wymiarów (sedan ma 4,6 m długości). Lakier jest przemalowywany w shaderze, szyby są przyciemnione i lśnią. Reflektory świecą nocą, a tylne światła także przy hamowaniu. Koguty radiowozu migają, wgniecenia nadal działają. Przy mocnym uderzeniu odpadają części (zderzak, blacha, drzwi, opona).
+- **Postacie z animacją szkieletową**: gracz i piesi mają model z kośćmi (Kenney Animated Characters) w kilku strojach. Chód powstaje z miksu animacji stania i biegu, więc krok płynnie rośnie z prędkością.
+- **Zdjęciowe tekstury PBR** (ambientCG) z mapami normalnych: popękany asfalt, beton chodników i krawężników, cegła, tynk i beton na ścianach, dachy. Asfalt łączy dwie skale tekstury, żeby nie było widać powtórzeń.
+
+## Licencje zasobów
+- Auta i części: [Kenney – Car Kit](https://kenney.nl/assets/car-kit), CC0 (`assets/vehicles/License-Kenney-CarKit.txt`).
+- Postacie i animacje: [Kenney – Animated Characters](https://kenney.nl/assets/animated-characters-1) (autor Kay Lousberg), CC0 (`assets/characters/License-Kenney-AnimatedCharacters.txt`).
+- Tekstury: [ambientCG](https://ambientcg.com), CC0 1.0, w wersji przygotowanej przez repozytorium `itz019/tls-textures` (`assets/textures/SOURCE-ambientCG.md`).
+- Kod gry: własny.
+
 ## Sterowanie
 
 - **Komputer:** WASD – ruch / jazda, mysz – kamera, Shift – bieg, Spacja – skok / hamulec ręczny, F – wsiądź / wysiądź, R – postaw auto na koła, H – pomoc, Esc – zwolnij mysz.
@@ -52,6 +63,9 @@ scripts/game.gd        – stan gry (autoload): pieniądze, gwiazdki, mapowanie 
 scripts/main.gd        – scena główna: tworzenie świata, pościg, areszt, wsiadanie do aut
 scripts/city.gd        – generator miasta + graf ulic dla AI
 scripts/car.gd         – samochód: gracz / ruch uliczny / radiowóz
+scripts/car_model.gd   – wczytanie modelu auta (GLB), skala, podział na lakier/szyby/światła
+scripts/humanoid.gd    – postać z kośćmi i animacją (piesi i gracz)
+assets/                – modele 3D, skóry postaci, tekstury (licencje w podfolderach)
 scripts/player.gd      – postać gracza
 scripts/pedestrian.gd  – piesi
 scripts/mission.gd     – misje kurierskie
@@ -72,4 +86,4 @@ Test sprawdza, czy auta AI jeżdżą i nie przewracają się, czy gracz chodzi, 
 
 ## Co dalej (pomysły)
 
-Dźwięki silnika i syren, broń i walka, więcej rodzajów misji, cykl dnia i nocy, modele 3D zamiast brył (np. z Blendera), zapis gry. Dla dużego terenu poza miastem: Terrain3D.
+Dźwięki silnika i syren, broń i walka, więcej rodzajów misji, cykl dnia i nocy, bardziej szczegółowe modele budynków, zapis gry. Dla dużego terenu poza miastem: Terrain3D.

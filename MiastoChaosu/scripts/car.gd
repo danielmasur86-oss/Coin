@@ -26,28 +26,8 @@ const SPECS := {
 	"sports": {"mass": 1300.0, "accel": 8.0, "vmax": 72.0, "wz": 1.35, "track": 0.84},
 }
 
-static var _mesh_cache := {}
-static var _head_shared: StandardMaterial3D
-static var _broken_mat: StandardMaterial3D
-
-
-## Wspólny materiał reflektorów – atmosfera rozjaśnia go nocą.
-static func head_material() -> StandardMaterial3D:
-	if _head_shared == null:
-		_head_shared = StandardMaterial3D.new()
-		_head_shared.albedo_color = Color(1.0, 0.96, 0.85)
-		_head_shared.emission_enabled = true
-		_head_shared.emission = Color(1.0, 0.96, 0.85)
-		_head_shared.emission_energy_multiplier = 2.5
-	return _head_shared
-
-
-static func broken_material() -> StandardMaterial3D:
-	if _broken_mat == null:
-		_broken_mat = StandardMaterial3D.new()
-		_broken_mat.albedo_color = Color(0.08, 0.08, 0.09)
-		_broken_mat.roughness = 0.4
-	return _broken_mat
+const CarModel := preload("res://scripts/car_model.gd")
+const BODY_SHADER := preload("res://shaders/car_body.gdshader")
 
 var mode: Mode = Mode.PARKED
 var city
@@ -76,9 +56,8 @@ var _throttle := 0.0
 var _last_vel := Vector3.ZERO
 var _wheels: Array[VehicleWheel3D] = []
 var _rear: Array[VehicleWheel3D] = []
-var _tail_mat: StandardMaterial3D
-var _siren_red: StandardMaterial3D
-var _siren_blue: StandardMaterial3D
+var _mat: ShaderMaterial
+var model_file := "sedan"
 var _ray: RayCast3D
 
 # Uszkodzenia.
@@ -87,8 +66,6 @@ var wrecked := false
 var _hit_cool := 0.0
 var _spawn_guard := 0.6
 var _dent_meshes: Array[MeshInstance3D] = []
-var _head_boxes: Array[MeshInstance3D] = []
-var _tail_boxes: Array[MeshInstance3D] = []
 var _head_broken := false
 var _smoke: CPUParticles3D
 var _fire: CPUParticles3D
@@ -126,7 +103,7 @@ func _ready() -> void:
 	collision_layer = 4
 	collision_mask = 1 | 2 | 4
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0, 0.3, 0)
+	center_of_mass = Vector3(0, 0.12, 0)
 	contact_monitor = true
 	max_contacts_reported = 4
 	body_entered.connect(_on_body_entered)
@@ -230,75 +207,21 @@ func reset_upright() -> void:
 
 # ---------- Wygląd ----------
 
-## Obrysy boczne nadwozia (z, y) w układzie auta; ziemia jest na y ≈ -0.1, środek kół na y ≈ 0.28.
-static func _profiles(k: String) -> Dictionary:
-	var a := MeshLib.arc
-	match k:
+func _model_file() -> String:
+	if is_police:
+		return "police"
+	if is_taxi:
+		return "taxi"
+	match kind:
 		"hatch":
-			var body := PackedVector2Array([Vector2(-2.02, 0.15), Vector2(-2.06, 0.55), Vector2(-2.0, 0.95), Vector2(0.85, 0.93), Vector2(1.65, 0.82), Vector2(2.0, 0.66), Vector2(2.06, 0.45), Vector2(2.02, 0.18), Vector2(1.72, 0.14)])
-			body.append_array(a.call(Vector2(1.25, 0.28), 0.45, 0.0, PI, 8))
-			body.append_array([Vector2(0.76, 0.14), Vector2(-0.76, 0.14)])
-			body.append_array(a.call(Vector2(-1.25, 0.28), 0.45, 0.0, PI, 8))
-			body.append(Vector2(-1.74, 0.14))
-			return {"body": body, "w": 1.78, "taper": 0.06,
-				"glass": PackedVector2Array([Vector2(-1.97, 0.93), Vector2(-1.76, 1.42), Vector2(0.2, 1.45), Vector2(0.86, 0.92)]), "gw": 1.66, "gt": 0.14,
-				"roof": PackedVector2Array([Vector2(-1.79, 1.4), Vector2(0.22, 1.43), Vector2(0.17, 1.5), Vector2(-1.73, 1.48)]), "rw": 1.42,
-				"front": 2.05, "rear": -2.06, "light_y": 0.7, "top": 1.5, "bottom": 0.14}
+			return "hatchback-sports"
 		"suv":
-			var body := PackedVector2Array([Vector2(-2.32, 0.25), Vector2(-2.36, 0.65), Vector2(-2.3, 1.12), Vector2(1.05, 1.1), Vector2(2.05, 1.0), Vector2(2.36, 0.82), Vector2(2.38, 0.5), Vector2(2.32, 0.25), Vector2(1.97, 0.22)])
-			body.append_array(a.call(Vector2(1.45, 0.28), 0.52, 0.0, PI, 8))
-			body.append_array([Vector2(0.9, 0.22), Vector2(-0.9, 0.22)])
-			body.append_array(a.call(Vector2(-1.45, 0.28), 0.52, 0.0, PI, 8))
-			body.append(Vector2(-1.99, 0.22))
-			return {"body": body, "w": 1.95, "taper": 0.06,
-				"glass": PackedVector2Array([Vector2(-2.27, 1.1), Vector2(-2.18, 1.72), Vector2(0.4, 1.74), Vector2(1.06, 1.08)]), "gw": 1.86, "gt": 0.12,
-				"roof": PackedVector2Array([Vector2(-2.22, 1.7), Vector2(0.42, 1.72), Vector2(0.37, 1.8), Vector2(-2.17, 1.78)]), "rw": 1.66,
-				"front": 2.38, "rear": -2.36, "light_y": 0.86, "top": 1.8, "bottom": 0.22}
+			return "suv" if randf() < 0.6 else "suv-luxury"
 		"van":
-			var body := PackedVector2Array([Vector2(-2.5, 0.22), Vector2(-2.52, 1.0), Vector2(-2.5, 2.1), Vector2(1.2, 2.12), Vector2(1.9, 1.35), Vector2(2.45, 1.0), Vector2(2.5, 0.6), Vector2(2.45, 0.22), Vector2(2.18, 0.18)])
-			body.append_array(a.call(Vector2(1.7, 0.28), 0.48, 0.0, PI, 8))
-			body.append_array([Vector2(1.2, 0.18), Vector2(-1.2, 0.18)])
-			body.append_array(a.call(Vector2(-1.7, 0.28), 0.48, 0.0, PI, 8))
-			body.append(Vector2(-2.2, 0.18))
-			return {"body": body, "w": 2.0, "taper": 0.04,
-				"glass": PackedVector2Array([Vector2(0.45, 1.3), Vector2(0.45, 1.95), Vector2(1.21, 2.02), Vector2(1.88, 1.36)]), "gw": 2.02, "gt": 0.04,
-				"roof": PackedVector2Array(), "rw": 0.0,
-				"front": 2.5, "rear": -2.52, "light_y": 0.8, "top": 2.12, "bottom": 0.18}
+			return "van" if randf() < 0.65 else "delivery"
 		"sports":
-			var body := PackedVector2Array([Vector2(-2.18, 0.15), Vector2(-2.22, 0.5), Vector2(-2.1, 0.78), Vector2(-1.2, 0.82), Vector2(0.9, 0.8), Vector2(1.8, 0.62), Vector2(2.2, 0.45), Vector2(2.22, 0.25), Vector2(2.15, 0.15), Vector2(1.8, 0.13)])
-			body.append_array(a.call(Vector2(1.35, 0.28), 0.44, 0.0, PI, 8))
-			body.append_array([Vector2(0.9, 0.13), Vector2(-0.9, 0.13)])
-			body.append_array(a.call(Vector2(-1.35, 0.28), 0.44, 0.0, PI, 8))
-			body.append(Vector2(-1.8, 0.13))
-			return {"body": body, "w": 1.9, "taper": 0.1,
-				"glass": PackedVector2Array([Vector2(-1.4, 0.8), Vector2(-0.6, 1.15), Vector2(0.2, 1.17), Vector2(0.92, 0.78)]), "gw": 1.66, "gt": 0.2,
-				"roof": PackedVector2Array([Vector2(-0.62, 1.13), Vector2(0.22, 1.15), Vector2(0.17, 1.2), Vector2(-0.57, 1.19)]), "rw": 1.28,
-				"front": 2.22, "rear": -2.2, "light_y": 0.5, "top": 1.2, "bottom": 0.13}
-		_:
-			var body := PackedVector2Array([Vector2(-2.28, 0.15), Vector2(-2.33, 0.5), Vector2(-2.25, 0.86), Vector2(-2.0, 0.95), Vector2(-1.25, 0.98), Vector2(1.0, 0.95), Vector2(1.9, 0.86), Vector2(2.25, 0.72), Vector2(2.34, 0.5), Vector2(2.3, 0.18), Vector2(1.85, 0.14)])
-			body.append_array(a.call(Vector2(1.35, 0.28), 0.45, 0.0, PI, 8))
-			body.append_array([Vector2(0.86, 0.14), Vector2(-0.86, 0.14)])
-			body.append_array(a.call(Vector2(-1.35, 0.28), 0.45, 0.0, PI, 8))
-			body.append(Vector2(-1.85, 0.14))
-			return {"body": body, "w": 1.84, "taper": 0.06,
-				"glass": PackedVector2Array([Vector2(-1.25, 0.96), Vector2(-0.6, 1.4), Vector2(0.35, 1.42), Vector2(1.0, 0.94)]), "gw": 1.7, "gt": 0.14,
-				"roof": PackedVector2Array([Vector2(-0.63, 1.38), Vector2(0.37, 1.4), Vector2(0.33, 1.47), Vector2(-0.58, 1.46)]), "rw": 1.44,
-				"front": 2.34, "rear": -2.33, "light_y": 0.68, "top": 1.47, "bottom": 0.14}
-
-
-static func _meshes(k: String) -> Dictionary:
-	if _mesh_cache.has(k):
-		return _mesh_cache[k]
-	var p := _profiles(k)
-	var out := {
-		"body": MeshLib.extrude_profile(p["body"], p["w"], p["taper"]),
-		"glass": MeshLib.extrude_profile(p["glass"], p["gw"], p["gt"]),
-		"p": p,
-	}
-	if (p["roof"] as PackedVector2Array).size() > 0:
-		out["roof"] = MeshLib.extrude_profile(p["roof"], p["rw"], 0.04)
-	_mesh_cache[k] = out
-	return out
+			return "sedan-sports"
+	return "sedan"
 
 
 func _mi(mesh: Mesh, m: Material, pos: Vector3 = Vector3.ZERO) -> MeshInstance3D:
@@ -331,49 +254,34 @@ func _emissive(c: Color, energy: float) -> StandardMaterial3D:
 
 
 func _build() -> void:
-	var meshes := _meshes(kind)
-	var p: Dictionary = meshes["p"]
-	var w: float = p["w"]
-	var front: float = p["front"]
-	var rear: float = p["rear"]
-	var ly: float = p["light_y"]
-	var top: float = p["top"]
-	var bottom: float = p["bottom"]
+	model_file = _model_file()
+	var model: Dictionary = CarModel.get_model(model_file)
+	var bb: AABB = model["aabb"]
+	var w := bb.size.x
+	var front := bb.end.z
+	var rear := bb.position.z
+	var top := bb.end.y
+	var bottom := 0.15
 
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(w, top - bottom - 0.05, front - rear)
+	box.size = Vector3(w - 0.04, top - bottom - 0.05, front - rear - 0.04)
 	cs.shape = box
 	cs.position = Vector3(0, (top + bottom) / 2.0 + 0.02, (front + rear) / 2.0)
 	add_child(cs)
 
-	var body_mat := StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.96, 0.96, 0.98) if is_police else paint
-	body_mat.metallic = 0.55
-	body_mat.roughness = 0.22
-	body_mat.metallic_specular = 0.7
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.06, 0.08, 0.11)
-	glass.metallic = 0.9
-	glass.roughness = 0.05
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.06, 0.06, 0.07)
-	dark.roughness = 0.6
-	var chrome := StandardMaterial3D.new()
-	chrome.albedo_color = Color(0.75, 0.76, 0.78)
-	chrome.metallic = 1.0
-	chrome.roughness = 0.15
-	var plate := StandardMaterial3D.new()
-	plate.albedo_color = Color(0.92, 0.92, 0.9)
+	_mat = ShaderMaterial.new()
+	_mat.shader = BODY_SHADER
+	_mat.set_shader_parameter("colormap", CarModel.colormap())
+	_mat.set_shader_parameter("paint", paint)
+	_mat.set_shader_parameter("paint_luma", model["paint_luma"])
+	_mat.set_shader_parameter("recolor", 1.0 if model["recolor"] and not is_police and not is_taxi else 0.0)
 
 	_half_w = w / 2.0
 	_front = front
 	_rear_z = rear
-	_hood = Vector3(0, ly + 0.25, front - 0.6)
-	_dent_meshes.append(_mi(meshes["body"], body_mat))
-	_dent_meshes.append(_mi(meshes["glass"], glass))
-	if meshes.has("roof"):
-		_dent_meshes.append(_mi(meshes["roof"], body_mat))
+	_hood = Vector3(0, minf(top * 0.55, 1.0), front - 0.7)
+	_dent_meshes.append(_mi(model["body"], _mat))
 
 	# Cień pod autem (zastępuje okluzję otoczenia).
 	var sh := PlaneMesh.new()
@@ -381,75 +289,30 @@ func _build() -> void:
 	var shadow := _mi(sh, MeshLib.blob_shadow_material(), Vector3(0, -0.08, (front + rear) / 2.0))
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	# Przód: reflektory, grill, tablica, zderzak.
-	var head := head_material()
-	var hx := w / 2.0 - 0.32
-	_head_boxes.append(_box(Vector3(0.42, 0.14, 0.06), Vector3(hx, ly, front - 0.04), head))
-	_head_boxes.append(_box(Vector3(0.42, 0.14, 0.06), Vector3(-hx, ly, front - 0.04), head))
-	_box(Vector3(w * 0.42, 0.16, 0.05), Vector3(0, ly - 0.08, front - 0.02), dark)
-	_box(Vector3(0.5, 0.11, 0.03), Vector3(0, ly - 0.3, front + 0.02), plate)
-	_box(Vector3(w + 0.04, 0.16, 0.18), Vector3(0, bottom + 0.14, front - 0.06), dark)
-	# Tył: światła, tablica, zderzak.
-	_tail_mat = _emissive(Color(0.95, 0.05, 0.05), 0.8)
-	_tail_boxes.append(_box(Vector3(0.38, 0.13, 0.05), Vector3(hx, ly + 0.08, rear + 0.03), _tail_mat))
-	_tail_boxes.append(_box(Vector3(0.38, 0.13, 0.05), Vector3(-hx, ly + 0.08, rear + 0.03), _tail_mat))
-	_box(Vector3(0.5, 0.11, 0.03), Vector3(0, ly - 0.15, rear - 0.01), plate)
-	_box(Vector3(w + 0.04, 0.16, 0.18), Vector3(0, bottom + 0.14, rear + 0.06), dark)
-	# Lusterka i klamki.
-	var glass_front: Vector2 = (p["glass"] as PackedVector2Array)[3]
-	_box(Vector3(0.18, 0.1, 0.12), Vector3(w / 2.0 + 0.06, glass_front.y + 0.08, glass_front.x - 0.25), body_mat)
-	_box(Vector3(0.18, 0.1, 0.12), Vector3(-w / 2.0 - 0.06, glass_front.y + 0.08, glass_front.x - 0.25), body_mat)
-	# Słupek środkowy (B) – oddziela szyby drzwi.
-	if kind != "van":
-		var gp: PackedVector2Array = p["glass"]
-		var bz := lerpf(gp[0].x, gp[3].x, 0.48)
-		_box(Vector3(p["gw"] - p["gt"] * 0.6 + 0.02, 0.42, 0.09), Vector3(0, (gp[0].y + gp[1].y) / 2.0 + 0.02, bz), dark)
-
 	if is_police:
-		var navy := StandardMaterial3D.new()
-		navy.albedo_color = Color(0.05, 0.12, 0.38)
-		navy.metallic = 0.4
-		navy.roughness = 0.3
-		_box(Vector3(w + 0.02, 0.2, (front - rear) * 0.62), Vector3(0, 0.6, 0.0), navy)
-		_box(Vector3(1.1, 0.1, 0.32), Vector3(0, top + 0.04, -0.1), dark)
-		_siren_red = _emissive(Color(1, 0.1, 0.1), 0.3)
-		_siren_blue = _emissive(Color(0.15, 0.3, 1), 0.3)
-		_box(Vector3(0.5, 0.13, 0.26), Vector3(0.28, top + 0.15, -0.1), _siren_red)
-		_box(Vector3(0.5, 0.13, 0.26), Vector3(-0.28, top + 0.15, -0.1), _siren_blue)
 		for s in [-1.0, 1.0]:
 			var lbl := Label3D.new()
 			lbl.text = "POLICJA"
 			lbl.font_size = 52
 			lbl.pixel_size = 0.005
-			lbl.modulate = Color(1, 1, 1)
+			lbl.modulate = Color(0.08, 0.12, 0.4)
 			lbl.outline_size = 0
-			lbl.position = Vector3(s * (w / 2.0 + 0.012), 0.6, -0.1)
+			lbl.position = Vector3(s * (w / 2.0 + 0.015), top * 0.42, -0.2)
 			lbl.rotation.y = s * PI / 2.0
 			add_child(lbl)
-	if is_taxi:
-		_box(Vector3(0.7, 0.2, 0.3), Vector3(0, top + 0.1, -0.1), _emissive(Color(1, 0.95, 0.7), 1.2))
-		var tl := Label3D.new()
-		tl.text = "TAXI"
-		tl.font_size = 40
-		tl.pixel_size = 0.004
-		tl.modulate = Color(0.1, 0.1, 0.1)
-		tl.position = Vector3(0, top + 0.1, 0.06)
-		add_child(tl)
-	if kind == "sports":
-		_box(Vector3(w * 0.9, 0.05, 0.3), Vector3(0, 0.98, rear + 0.3), dark)
-		_box(Vector3(0.06, 0.16, 0.12), Vector3(0.6, 0.88, rear + 0.3), dark)
-		_box(Vector3(0.06, 0.16, 0.12), Vector3(-0.6, 0.88, rear + 0.3), dark)
 
-	var tire := StandardMaterial3D.new()
-	tire.albedo_color = Color(0.04, 0.04, 0.045)
-	tire.roughness = 0.95
-	var spec: Dictionary = SPECS[kind]
-	var wz: float = spec["wz"]
-	var track: float = spec["track"]
-	for wspec in [[track, wz, true], [-track, wz, true], [track, -wz, false], [-track, -wz, false]]:
+	for wd: Dictionary in model["wheels"]:
+		var is_front: bool = wd["front"]
+		var p: Vector3 = wd["pos"]
 		var wh := VehicleWheel3D.new()
-		wh.position = Vector3(wspec[0], 0.5, wspec[1])
-		wh.wheel_radius = 0.38
+		# Koła wysunięte prawie do krawędzi nadwozia – stabilniej i bardziej jak w prawdziwym aucie.
+		var wx := maxf(absf(p.x), _half_w - (wd["half_w"] as float) - 0.07)
+		# Fizycznie koła mają szerszy rozstaw (stabilność jak w prawdziwym aucie),
+		# a model koła jest przesunięty pod nadkole.
+		var track: float = SPECS[kind]["track"]
+		var phys_x := maxf(wx, track)
+		wh.position = Vector3(signf(p.x) * phys_x, 0.5, p.z)
+		wh.wheel_radius = CarModel.WHEEL_RADIUS
 		wh.wheel_rest_length = 0.3
 		wh.suspension_travel = 0.28
 		wh.suspension_stiffness = 30.0
@@ -457,45 +320,20 @@ func _build() -> void:
 		wh.damping_compression = 2.4
 		wh.damping_relaxation = 2.9
 		wh.wheel_friction_slip = 2.8
-		wh.wheel_roll_influence = 0.12
-		wh.use_as_steering = wspec[2]
-		wh.use_as_traction = not wspec[2]
+		wh.wheel_roll_influence = 0.06
+		wh.use_as_steering = is_front
+		wh.use_as_traction = not is_front
 		add_child(wh)
-		var tm := CylinderMesh.new()
-		tm.top_radius = 0.38
-		tm.bottom_radius = 0.38
-		tm.height = 0.25
-		tm.radial_segments = 20
-		var tmi := MeshInstance3D.new()
-		tmi.mesh = tm
-		tmi.material_override = tire
-		tmi.rotation.z = PI / 2.0
-		wh.add_child(tmi)
-		var rim := CylinderMesh.new()
-		rim.top_radius = 0.24
-		rim.bottom_radius = 0.24
-		rim.height = 0.26
-		rim.radial_segments = 16
-		var rmi := MeshInstance3D.new()
-		rmi.mesh = rim
-		rmi.material_override = chrome
-		rmi.rotation.z = PI / 2.0
-		rmi.visibility_range_end = 70.0
-		rmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		wh.add_child(rmi)
-		for sp in 5:
-			var spoke := BoxMesh.new()
-			spoke.size = Vector3(0.27, 0.05, 0.4)
-			var smi := MeshInstance3D.new()
-			smi.mesh = spoke
-			smi.material_override = dark
-			smi.rotation.x = sp * TAU / 5.0
-			smi.visibility_range_end = 30.0
-			smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			wh.add_child(smi)
+		var wmi := MeshInstance3D.new()
+		wmi.mesh = wd["mesh"]
+		wmi.transform = Transform3D(Basis.IDENTITY, Vector3(signf(p.x) * (wx - phys_x), 0, 0)) * (wd["xf"] as Transform3D)
+		wmi.material_override = _wheel_material()
+		wh.add_child(wmi)
 		_wheels.append(wh)
-		if not wspec[2]:
+		if not is_front:
 			_rear.append(wh)
+	if _wheels.size() != 4:
+		push_warning("Model %s ma %d kół" % [model_file, _wheels.size()])
 
 	_ray = RayCast3D.new()
 	_ray.position = Vector3(0, 0.8, front + 0.1)
@@ -504,6 +342,16 @@ func _build() -> void:
 	_ray.collide_with_areas = true
 	_ray.enabled = false
 	add_child(_ray)
+
+
+static var _wheel_mat: StandardMaterial3D
+
+static func _wheel_material() -> StandardMaterial3D:
+	if _wheel_mat == null:
+		_wheel_mat = StandardMaterial3D.new()
+		_wheel_mat.albedo_texture = CarModel.colormap()
+		_wheel_mat.roughness = 0.8
+	return _wheel_mat
 
 
 # ---------- Logika ----------
@@ -532,8 +380,7 @@ func _physics_process(delta: float) -> void:
 	if is_police:
 		_update_siren(delta)
 	_check_flip(delta)
-	if not _tail_boxes.is_empty() and _tail_boxes[0].material_override == _tail_mat:
-		_tail_mat.emission_energy_multiplier = 5.0 if _braking else 0.8 + 2.2 * Game.night
+	_mat.set_shader_parameter("brake", 1.0 if _braking else 0.0)
 	# Gwałtowna zmiana prędkości = zderzenie (dźwięk i uszkodzenia).
 	var dvv := linear_velocity - _last_vel
 	dvv.y *= 0.3
@@ -737,12 +584,8 @@ func _update_siren(delta: float) -> void:
 	var active := mode == Mode.POLICE and Game.wanted > 0
 	_siren_t += delta
 	var phase := fmod(_siren_t, 0.5) < 0.25
-	if active:
-		_siren_red.emission_energy_multiplier = 8.0 if phase else 0.2
-		_siren_blue.emission_energy_multiplier = 0.2 if phase else 8.0
-	else:
-		_siren_red.emission_energy_multiplier = 0.3
-		_siren_blue.emission_energy_multiplier = 0.3
+	_mat.set_shader_parameter("siren_r", (9.0 if phase else 0.2) if active else 0.3)
+	_mat.set_shader_parameter("siren_b", (0.2 if phase else 9.0) if active else 0.3)
 
 
 func _on_body_entered(body: Node) -> void:
@@ -775,10 +618,12 @@ func _take_hit(dvv: Vector3, dv: float) -> void:
 	var hit := ld * t + Vector3(0, 0.6, (_front + _rear_z) / 2.0)
 	_dent(hit, ld, minf(0.32, amount * 0.007))
 	if amount > 10.0 and ld.z > 0.55:
-		_break_lights(_head_boxes)
+		_mat.set_shader_parameter("head_on", 0.0)
 		_head_broken = true
 	if amount > 10.0 and ld.z < -0.55:
-		_break_lights(_tail_boxes)
+		_mat.set_shader_parameter("tail_on", 0.0)
+	if amount > 22.0:
+		_spawn_debris(hit, ld)
 	_update_damage_fx()
 
 
@@ -824,9 +669,44 @@ func _dent(hit: Vector3, ld: Vector3, push: float) -> void:
 		mi.mesh = am
 
 
-func _break_lights(boxes: Array[MeshInstance3D]) -> void:
-	for b in boxes:
-		b.material_override = broken_material()
+const DEBRIS := ["debris-bumper", "debris-plate-a", "debris-door", "debris-tire"]
+static var _debris_count := 0
+
+
+## Odpadające części (zderzak, blacha, drzwi, opona) przy mocnym uderzeniu.
+func _spawn_debris(hit: Vector3, ld: Vector3) -> void:
+	if _debris_count >= 24 or not is_inside_tree():
+		return
+	var name_: String = DEBRIS[randi() % (DEBRIS.size() if damage > 60.0 else 2)]
+	var sc: Node3D = (load("res://assets/vehicles/%s.glb" % name_) as PackedScene).instantiate()
+	var rb := RigidBody3D.new()
+	rb.collision_layer = 0
+	rb.collision_mask = 1
+	rb.mass = 12.0
+	var mi := sc.find_children("*", "MeshInstance3D", true, false)
+	var size := Vector3(0.5, 0.2, 0.5)
+	for m: MeshInstance3D in mi:
+		var c := MeshInstance3D.new()
+		c.mesh = m.mesh
+		c.transform = Transform3D(Basis.from_scale(Vector3.ONE * 1.4), Vector3.ZERO) * m.transform
+		c.material_override = _wheel_material()
+		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rb.add_child(c)
+		size = (m.mesh.get_aabb().size * 1.4).max(Vector3.ONE * 0.12)
+	sc.free()
+	var col := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	col.shape = bs
+	rb.add_child(col)
+	get_parent().add_child(rb)
+	rb.global_position = to_global(hit + Vector3(0, 0.2, 0))
+	rb.linear_velocity = linear_velocity * 0.6 + global_basis * (ld * 3.0) + Vector3(0, 3.5, 0)
+	rb.angular_velocity = Vector3(randf_range(-6, 6), randf_range(-6, 6), randf_range(-6, 6))
+	_debris_count += 1
+	get_tree().create_timer(30.0).timeout.connect(func() -> void:
+		_debris_count -= 1
+		rb.queue_free())
 
 
 func _update_damage_fx() -> void:

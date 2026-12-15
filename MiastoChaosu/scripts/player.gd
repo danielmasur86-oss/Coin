@@ -33,7 +33,7 @@ func _ready() -> void:
 func _build_model() -> void:
 	model = Node3D.new()
 	add_child(model)
-	_joints = Humanoid.build(model, Color(0.78, 0.32, 0.1), Color(0.13, 0.17, 0.3), Color(0.85, 0.66, 0.52), Color(0.12, 0.08, 0.05), 1.8, 1.05)
+	_joints = Humanoid.build(model, Color(0.78, 0.32, 0.1), Color(0.13, 0.17, 0.3), Color(0.85, 0.66, 0.52), Color(0.12, 0.08, 0.05), 1.8, 1.0, "criminalMaleA")
 	var sh := PlaneMesh.new()
 	sh.size = Vector2(1.0, 1.0)
 	var smi := MeshInstance3D.new()
