@@ -79,5 +79,5 @@ func _physics_process(delta: float) -> void:
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(velocity.x, velocity.z), 12.0 * delta)
 	_anim_t += delta * hv * 2.4
 	Humanoid.animate(_joints, _anim_t, clampf(hv / RUN, 0.0, 1.0) if is_on_floor() else 0.4)
-	if global_position.y < -10.0 and main:
+	if global_position.y < -10.0 and main and not main.indoors:
 		main.respawn_player()

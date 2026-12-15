@@ -45,7 +45,17 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
 - Drzewa (liściaste przy ulicach, a w parkach także iglaste) to modele z Kenney Nature Kit. Każdy gatunek rysuje jeden MultiMesh. Każde drzewo ma trochę inny kolor liści, a korony kołyszą się na wietrze, mocniej w deszczu.
 - Ograniczenie: to modele w stylu low-poly, a nie fotogrametria. Wyglądają spójnie z autami i postaciami Kenney, ale nie jak skan prawdziwego miasta.
 
+### Wnętrza budynków (wersja 6)
+- Około 60 budynków ma wejście: drzwi, świecący szyld (SKLEP 24h, MIESZKANIA albo BIURO) i kolorowe koło na chodniku. Wejścia widać też na minimapie. Przy drzwiach naciśnij **F** (na telefonie przycisk AUTO), żeby wejść; ekran ściemnia się na chwilę, a w środku pojawiasz się w przedsionku.
+- **Sklep 24h**: regały z towarem, lodówki z napojami, lada z kasjerką. Przy kasie możesz **okraść kasę** (+$120–320 i 2 gwiazdki; ta sama kasa jest pusta przez 2 minuty). Przy lodówkach kupisz napój.
+- **Mieszkanie (kryjówka)**: salon z kanapą i telewizorem (można go włączyć i wyłączyć), kuchnia, sypialnia. **Sen w łóżku** przewija czas do 8:00 i kasuje pościg, ale przerywa trwającą misję.
+- **Hol biurowca**: recepcja z recepcjonistką, windy, poczekalnia, automat z kawą.
+- W środku policja cię nie widzi, więc gwiazdki powoli znikają, ale radiowozy czekają pod drzwiami, którymi wszedłeś. Deszcz i szum ulicy są stłumione, okna pokazują niebo o danej porze, a światło dają lampy sufitowe.
+- Jak to działa: trzy wnętrza leżą pod miastem i są widoczne tylko wtedy, gdy ktoś jest w środku. Wszystkie wejścia jednego rodzaju prowadzą do tego samego wnętrza, tak jak w wielu grach z otwartym miastem. Wnętrza nie są wycięte w bryle budynku, więc przez okna z ulicy nie da się zajrzeć do środka.
+
 ## Licencje zasobów
+- Meble: [Kenney – Furniture Kit](https://kenney.nl/assets/furniture-kit), CC0 (`assets/interior/furniture/License-Kenney-FurnitureKit.txt`).
+- Produkty w sklepie: [Kenney – Food Kit](https://kenney.nl/assets/food-kit), CC0 (`assets/interior/food/License-Kenney-FoodKit.txt`).
 - Budynki: [Kenney – City Kit (Commercial)](https://kenney.nl/assets/city-kit-commercial), CC0 (`assets/buildings/License-Kenney-CityKitCommercial.txt`).
 - Drzewa: [Kenney – Nature Kit](https://kenney.nl/assets/nature-kit), CC0 (`assets/trees/License-Kenney-NatureKit.txt`).
 - Auta i części: [Kenney – Car Kit](https://kenney.nl/assets/car-kit), CC0 (`assets/vehicles/License-Kenney-CarKit.txt`).
@@ -55,7 +65,7 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
 
 ## Sterowanie
 
-- **Komputer:** WASD – ruch / jazda, mysz – kamera, Shift – bieg, Spacja – skok / hamulec ręczny, F – wsiądź / wysiądź, R – postaw auto na koła, H – pomoc, Esc – zwolnij mysz.
+- **Komputer:** WASD – ruch / jazda, mysz – kamera, Shift – bieg, Spacja – skok / hamulec ręczny, F – wsiądź / wysiądź / wejdź do budynku, R – postaw auto na koła, H – pomoc, Esc – zwolnij mysz.
 - **Pad:** lewa gałka, triggery (gaz / hamulec), A, X, Y.
 - **Telefon:** gałka po lewej, przyciski AUTO / SKOK / BIEG po prawej, przeciąganie ekranu obraca kamerę.
 
@@ -81,6 +91,8 @@ scripts/coin.gd        – monety
 scripts/hud.gd, ui/    – interfejs, minimapa, gwiazdki, sterowanie dotykowe
 shaders/building_model.gdshader – elewacje i okna budynków z modeli
 shaders/tree_leaves.gdshader – liście drzew (kolor, wiatr, deszcz)
+shaders/interior_floor.gdshader – podłogi wnętrz (płytki, deski, kamień)
+scripts/interiors.gd – wnętrza budynków, wejście/wyjście, napad, sen
 tests/                 – automatyczny test rozgrywki i zrzuty ekranu
 web/                   – eksport wersji przeglądarkowej
 ```

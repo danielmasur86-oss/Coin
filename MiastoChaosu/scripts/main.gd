@@ -13,6 +13,7 @@ const HudScript := preload("res://scripts/hud.gd")
 const AudioScript := preload("res://scripts/audio.gd")
 const AtmosphereScript := preload("res://scripts/atmosphere.gd")
 const SkidScript := preload("res://scripts/skidmarks.gd")
+const InteriorsScript := preload("res://scripts/interiors.gd")
 
 const TRAFFIC_COUNT := 18
 const PARKED_COUNT := 14
@@ -52,6 +53,10 @@ var atmosphere: AtmosphereScript
 var skids: SkidScript
 var _red_cool := 0.0
 var _in_box := false
+var interiors: InteriorsScript
+## Gracz jest we wnętrzu budynku; policja i misje widzą wtedy drzwi, którymi wszedł.
+var indoors := false
+var door_proxy := Node3D.new()
 
 
 func _ready() -> void:
@@ -66,6 +71,11 @@ func _ready() -> void:
 	city.build()
 	skids = SkidScript.new()
 	add_child(skids)
+	add_child(door_proxy)
+	interiors = InteriorsScript.new()
+	interiors.name = "Interiors"
+	interiors.main = self
+	add_child(interiors)
 
 	cam_rig = CamScript.new()
 	add_child(cam_rig)
@@ -213,10 +223,14 @@ func _spawn_police_chaser() -> void:
 # ---------- Pomocnicze dla innych skryptów ----------
 
 func get_player_target() -> Node3D:
+	if indoors:
+		return door_proxy
 	return player_car if player_car else player
 
 
 func get_target_velocity() -> Vector3:
+	if indoors:
+		return Vector3.ZERO
 	return player_car.linear_velocity if player_car else player.velocity
 
 
@@ -242,11 +256,31 @@ func respawn_player_car(car: CarScript) -> void:
 
 # ---------- Wsiadanie / wysiadanie ----------
 
+## Klawisz F / przycisk AUTO: wnętrze, drzwi budynku albo auto.
 func toggle_car() -> void:
-	if player_car:
+	if indoors:
+		interiors.interact()
+	elif player_car:
 		_exit_car()
 	else:
-		_try_enter_car()
+		var d = _nearest_door(2.0)
+		var car := _nearest_car(4.5)
+		if d != null and (car == null or car.global_position.distance_to(player.global_position) > d.pos.distance_to(player.global_position)):
+			interiors.enter(d)
+		else:
+			_try_enter_car()
+
+
+func _nearest_door(max_dist: float) -> Variant:
+	var best = null
+	var best_d := max_dist
+	var pp := player.global_position
+	for d in city.doors:
+		var dd := Vector2(pp.x - d.pos.x, pp.z - d.pos.z).length()
+		if dd < best_d and absf(pp.y - d.pos.y) < 2.0:
+			best_d = dd
+			best = d
+	return best
 
 
 func _nearest_car(max_dist: float) -> CarScript:
@@ -323,11 +357,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	if player_car:
+	if indoors:
+		hud.set_hint(interiors.hint_text())
+	elif player_car:
 		hud.set_hint("[F] wysiądź   [Spacja] ręczny   [R] postaw auto" if not hud.touch_enabled else "")
 	else:
 		var near := _nearest_car(4.5)
-		if near:
+		var dr = _nearest_door(2.0)
+		if dr != null:
+			var nm: String = interiors.NAMES[dr.kind]
+			hud.set_hint(("[F] wejdź: " if not hud.touch_enabled else "Naciśnij AUTO: ") + nm)
+		elif near:
 			hud.set_hint("[F] wsiądź do auta" if not hud.touch_enabled else "Naciśnij AUTO, by wsiąść")
 		else:
 			hud.set_hint("")
@@ -418,7 +458,7 @@ func _update_police(delta: float) -> void:
 
 
 func _check_bust(delta: float) -> void:
-	if Game.wanted == 0:
+	if Game.wanted == 0 or indoors:
 		_bust_t = 0.0
 		hud.set_bust_progress(0.0)
 		return

@@ -505,7 +505,7 @@ func _drive_ai(delta: float) -> void:
 		var tgt: Node3D = main.get_player_target()
 		var tp := tgt.global_position
 		var dist := _flat(tp - global_position).length()
-		if dist < 75.0:
+		if dist < 75.0 and not main.indoors:
 			Game.police_sees_player()
 		if dist < 30.0:
 			var tv: Vector3 = main.get_target_velocity()

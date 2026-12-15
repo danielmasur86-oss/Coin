@@ -42,6 +42,10 @@ var _light_time := 0.0
 var _light_mats := {}          # "ns0".."ew2" → materiał lampy sygnalizatora
 var _light_shown := [-1, -1]
 var parking_spots: Array[Transform3D] = []
+## Wejścia do budynków: {pos (znacznik na chodniku), face (kierunek na ulicę), kind (0 sklep, 1 mieszkania, 2 biuro), id}.
+var doors: Array[Dictionary] = []
+var door_mat: StandardMaterial3D
+var _door_frame_mat: StandardMaterial3D
 var lamp_heads: PackedVector3Array = []
 var lamp_mat: StandardMaterial3D
 
@@ -58,6 +62,7 @@ func build(seed_value: int = 1337) -> void:
 	for bx in N:
 		for by in N:
 			_build_block(Vector2i(bx, by))
+	_build_door_markers()
 	_build_road_markings()
 	_build_traffic_lights()
 	_build_street_furniture()
@@ -427,12 +432,81 @@ func _building(pos: Vector3, fp: Vector2, face: Vector3, tower: bool) -> void:
 	var h := ab.size.y * sy
 	var size := Vector3(w, h, d) if along_x else Vector3(d, h, w)
 	_add_collider_box(size, p + Vector3(0, CURB + h / 2.0, 0))
+	# Część budynków ma wejście: drzwi, szyld i znacznik na chodniku.
+	var kind := -1
+	var roll := rng.randf()
+	if tower:
+		kind = 2 if roll < 0.75 else -1
+	elif name in LOW_MODELS:
+		kind = 0 if roll < 0.3 else (1 if roll < 0.55 else -1)
+	else:
+		kind = 1 if roll < 0.3 else (2 if roll < 0.5 else (0 if roll < 0.6 else -1))
+	if kind >= 0:
+		_add_door(p + face * d / 2.0, face, kind)
 	if tower:
 		# Lampa ostrzegawcza dla samolotów na dachu wieżowca.
 		var blink := SphereMesh.new()
 		blink.radius = 0.35
 		blink.height = 0.7
 		_add_mesh(blink, p + Vector3(0, CURB + h + 0.4, 0), mat(Color.RED, 0.5, Color.RED, 4.0))
+
+
+func _add_door(fc: Vector3, face: Vector3, kind: int) -> void:
+	const SIGNS := ["SKLEP 24h", "MIESZKANIA", "BIURO"]
+	const COLS := [Color(0.35, 1.0, 0.45), Color(1.0, 0.75, 0.35), Color(0.6, 0.85, 1.0)]
+	if door_mat == null:
+		door_mat = StandardMaterial3D.new()
+		door_mat.albedo_color = Color(0.08, 0.1, 0.12)
+		door_mat.roughness = 0.08
+		door_mat.metallic = 0.5
+		door_mat.emission_enabled = true
+		door_mat.emission = Color(1.0, 0.82, 0.55)
+		door_mat.emission_energy_multiplier = 0.2
+		_door_frame_mat = mat(Color(0.18, 0.19, 0.21), 0.45)
+		_door_frame_mat.metallic = 0.5
+	var yaw := atan2(face.x, face.z)
+	var base := fc + Vector3(0, CURB, 0)
+	var frame := BoxMesh.new()
+	frame.size = Vector3(2.0, 2.8, 0.24)
+	_add_mesh(frame, base + face * 0.1 + Vector3(0, 1.4, 0), _door_frame_mat, Vector3(0, yaw, 0))
+	var leaf := BoxMesh.new()
+	leaf.size = Vector3(1.6, 2.45, 0.06)
+	_add_mesh(leaf, base + face * 0.23 + Vector3(0, 1.25, 0), door_mat, Vector3(0, yaw, 0))
+	var sign := Label3D.new()
+	sign.text = SIGNS[kind]
+	sign.font_size = 72
+	sign.pixel_size = 0.008
+	sign.modulate = COLS[kind]
+	sign.outline_modulate = Color(0, 0, 0, 0.8)
+	sign.outline_size = 10
+	sign.position = base + face * 0.3 + Vector3(0, 3.15, 0)
+	sign.rotation.y = yaw
+	add_child(sign)
+	doors.append({"pos": base + face * 1.4, "face": face, "kind": kind, "id": doors.size()})
+
+
+## Świecące koła przy wejściach (jeden MultiMesh na rodzaj budynku).
+func _build_door_markers() -> void:
+	const COLS := [Color(0.35, 1.0, 0.45), Color(1.0, 0.75, 0.35), Color(0.6, 0.85, 1.0)]
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.75
+	disc.bottom_radius = 0.75
+	disc.height = 0.03
+	disc.radial_segments = 24
+	for k in 3:
+		var xs: Array[Transform3D] = []
+		for d in doors:
+			if d.kind == k:
+				xs.append(Transform3D(Basis(), d.pos + Vector3(0, 0.02, 0)))
+		if xs.is_empty():
+			continue
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var c: Color = COLS[k]
+		c.a = 0.4
+		m.albedo_color = c
+		_multimesh(disc, m, xs)
 
 
 func _build_park(c: Vector3) -> void:

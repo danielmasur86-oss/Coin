@@ -32,6 +32,7 @@ var _btn_idx := {}
 var _stick_vec := Vector2.ZERO
 var _touch_draw: Control
 var _buttons := {}   # nazwa -> Rect2
+var _fade: ColorRect
 
 
 func _ready() -> void:
@@ -105,6 +106,20 @@ func _ready() -> void:
 	_root.add_child(_touch_draw)
 	if touch_enabled:
 		_enable_touch_layout()
+	_fade = ColorRect.new()
+	_fade.color = Color(0, 0, 0, 0)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_fade)
+
+
+## Wygaszenie ekranu: ściemnij, wywołaj `cb` (np. przeniesienie gracza), rozjaśnij.
+func fade(cb: Callable, hold: float = 0.15) -> void:
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 1.0, 0.25)
+	tw.tween_callback(cb)
+	tw.tween_interval(hold)
+	tw.tween_property(_fade, "color:a", 0.0, 0.35)
 
 
 func _label(font_size: int, color: Color) -> Label:
@@ -148,7 +163,7 @@ func _build_help() -> void:
 WASD / strzałki – ruch / jazda
 Mysz – kamera   Shift – bieg
 Spacja – skok / hamulec ręczny (drift)
-F – wsiądź / wysiądź (kradzież auta = policja)
+F – wsiądź / wysiądź, wejdź do budynku (kradzież auta = policja)
 R – postaw auto na koła
 H – pokaż / ukryj pomoc   Esc – zwolnij mysz
 

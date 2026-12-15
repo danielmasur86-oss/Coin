@@ -128,7 +128,7 @@ func _process(delta: float) -> void:
 	if cam:
 		var cp := cam.global_position
 		_rain_fx.global_position = Vector3(cp.x, cp.y + 13.0, cp.z) + cam.global_basis.z * -8.0
-	_rain_fx.emitting = Game.rain > 0.15
+	_rain_fx.emitting = Game.rain > 0.15 and not _indoors()
 
 	_sky_t -= delta
 	if _sky_t <= 0.0:
@@ -138,6 +138,16 @@ func _process(delta: float) -> void:
 	if _lamp_t <= 0.0 and cam:
 		_lamp_t = 0.3
 		_update_lamps(cam.global_position)
+
+
+func _indoors() -> bool:
+	return main != null and main.indoors
+
+
+## Natychmiastowe przeliczenie oświetlenia (np. po wejściu do budynku).
+func refresh() -> void:
+	_apply(false)
+	_sky_t = 0.25
 
 
 func sun_elevation() -> float:
@@ -175,6 +185,11 @@ func _apply(_first: bool) -> void:
 	moon.visible = moon.light_energy > 0.01
 
 	env.ambient_light_energy = lerpf(0.55, 1.0, dusk) * (1.0 - r * 0.15)
+	if _indoors():
+		# W środku nie świeci słońce ani księżyc, a niebo daje tylko trochę światła.
+		sun.visible = false
+		moon.visible = false
+		env.ambient_light_energy = lerpf(0.25, 0.35, dusk)
 	env.tonemap_exposure = lerpf(1.05, 1.45, Game.night)
 	env.ambient_light_color = Color(0.62, 0.58, 0.56).lerp(Color(0.35, 0.42, 0.6), Game.night)
 	env.fog_light_color = hor.lerp(Color(0.5, 0.52, 0.55) * lerpf(0.15, 1.0, dusk), r)
@@ -184,6 +199,8 @@ func _apply(_first: bool) -> void:
 
 	if main and main.city:
 		main.city.lamp_mat.emission_energy_multiplier = lerpf(0.4, 6.0, Game.night)
+		if main.city.door_mat:
+			main.city.door_mat.emission_energy_multiplier = lerpf(0.15, 1.6, Game.night)
 
 
 func _update_lamps(cp: Vector3) -> void:

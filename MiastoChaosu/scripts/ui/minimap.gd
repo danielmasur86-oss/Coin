@@ -33,6 +33,12 @@ func _draw() -> void:
 			var col := Color(0.3, 0.55, 0.28) if city.is_park(b) else Color(0.22, 0.24, 0.3)
 			var p := _w2m(c, pp) - Vector2(bsz, bsz) / 2.0
 			draw_rect(Rect2(p, Vector2(bsz, bsz)), col)
+	# Wejścia do budynków (kolor jak szyld: sklep, mieszkania, biuro).
+	var area := Rect2(Vector2.ZERO, size)
+	for d in city.doors:
+		var dp := _w2m(d.pos, pp)
+		if area.has_point(dp):
+			draw_rect(Rect2(dp - Vector2(2.5, 2.5), Vector2(5, 5)), main.interiors.COLORS[d.kind])
 	var mp: Variant = main.mission.marker_position()
 	if mp != null:
 		var m := _w2m(mp, pp)
