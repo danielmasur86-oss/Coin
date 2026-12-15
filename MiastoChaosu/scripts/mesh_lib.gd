@@ -95,3 +95,22 @@ static func blob_shadow_material() -> StandardMaterial3D:
 	m.albedo_texture = tex
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
+
+
+static var _puff: GradientTexture2D
+
+
+## Miękka okrągła plamka (dym, para) – biała z przezroczystymi brzegami.
+static func soft_puff() -> GradientTexture2D:
+	if _puff == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)])
+		_puff = GradientTexture2D.new()
+		_puff.gradient = g
+		_puff.fill = GradientTexture2D.FILL_RADIAL
+		_puff.fill_from = Vector2(0.5, 0.5)
+		_puff.fill_to = Vector2(1.0, 0.5)
+		_puff.width = 64
+		_puff.height = 64
+	return _puff

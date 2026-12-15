@@ -27,6 +27,8 @@ var _crash_phase := 0.0
 var _crash_lp := 0.0
 var _amb_lp := 0.0
 var _amb_lp2 := 0.0
+var _rain_lp := 0.0
+var _rain_amp := 0.0
 var _gear_dip := 0.0
 var _last_gear := 1
 
@@ -153,7 +155,16 @@ func _fill() -> void:
 		var wn := _rng.randf() - 0.5
 		_amb_lp += (wn - _amb_lp) * 0.02
 		_amb_lp2 += (_amb_lp - _amb_lp2) * 0.02
-		s += _amb_lp2 * 0.25
+		s += _amb_lp2 * 0.25 * (1.0 - Game.night * 0.5)
+		# --- Deszcz: szeroki szum z „trzaskami” kropli.
+		_rain_amp += (Game.rain - _rain_amp) * 0.0005
+		if _rain_amp > 0.01:
+			var rn := _rng.randf() - 0.5
+			_rain_lp += (rn - _rain_lp) * 0.45
+			var drop := 0.0
+			if _rng.randf() < 0.004:
+				drop = (_rng.randf() - 0.5) * 1.5
+			s += ((rn - _rain_lp) * 0.22 + drop * 0.12) * _rain_amp
 		s = clampf(s, -1.0, 1.0)
 		frames[i] = Vector2(s, s)
 	_pb.push_buffer(frames)

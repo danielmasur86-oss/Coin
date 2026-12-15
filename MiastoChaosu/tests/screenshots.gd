@@ -95,4 +95,37 @@ func _run() -> void:
 		cam.look_at(pp + Vector3(0, 1.0, 0))
 		await _wait(0.05)
 		await _shot("7_pieszy.png")
+	# Rozbite auto (uderzenie w mur).
+	var wreck = spawned[0]
+	var wall_p: Vector3 = Vector3(main.city.half + main.city.ROAD / 2.0 - 6.0, 0.8, main.city.lane_point(Vector2i(6, 2), Vector2i(6, 3), 0.5).z)
+	wreck.teleport(Transform3D(Basis.looking_at(Vector3.RIGHT, Vector3.UP, true), wall_p - Vector3(6, 0, 0)))
+	await _wait(0.7)
+	wreck.linear_velocity = Vector3(13, 0, 0)
+	await _wait(2.0)
+	var wp: Vector3 = wreck.global_position
+	cam.global_position = wp + Vector3(-3.5, 1.8, 3.5)
+	cam.look_at(wp + Vector3(1.0, 0.6, 0))
+	await _wait(0.1)
+	await _shot("8_wrak.png")
+	# Noc i deszcz.
+	main.atmosphere.hour = 21.8
+	main.atmosphere.raining = true
+	Game.rain = 1.0
+	Game.wetness = 1.0
+	var c2: Vector3 = main.city.node_pos(Vector2i(3, 3))
+	cam.global_position = c2 + Vector3(-22, 2.2, 5.5)
+	cam.look_at(c2 + Vector3(10, 1.0, 3.0))
+	await _wait(1.5)
+	await _shot("9_noc_deszcz.png")
+	main.atmosphere.raining = false
+	Game.rain = 0.0
+	Game.wetness = 0.0
+	await _wait(1.0)
+	await _shot("10_noc.png")
+	main.atmosphere.hour = 12.5
+	await _wait(1.0)
+	cam.global_position = c2 + Vector3(-30, 9.0, -20)
+	cam.look_at(c2 + Vector3(10, 2.0, 10.0))
+	await _wait(0.5)
+	await _shot("11_poludnie.png")
 	get_tree().quit()

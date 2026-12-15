@@ -31,6 +31,8 @@ var _light_time := 0.0
 var _light_mats := {}          # "ns0".."ew2" → materiał lampy sygnalizatora
 var _light_shown := [-1, -1]
 var parking_spots: Array[Transform3D] = []
+var lamp_heads: PackedVector3Array = []
+var lamp_mat: StandardMaterial3D
 
 
 func build(seed_value: int = 1337) -> void:
@@ -61,6 +63,25 @@ func _process(delta: float) -> void:
 		_light_shown = [ns, ew]
 		_show_lights("ns", ns)
 		_show_lights("ew", ew)
+
+
+## Ile sekund zostało do końca czerwonego dla danej osi (0, gdy nie jest czerwone).
+func red_remaining(axis_ns: bool) -> float:
+	if light_state(axis_ns) != 2:
+		return 0.0
+	var t := _light_time if axis_ns else fmod(_light_time + LIGHT_CYCLE / 2.0, LIGHT_CYCLE)
+	return LIGHT_CYCLE - t
+
+
+## Czy punkt leży na jezdni (a nie na chodniku).
+func on_road(p: Vector3) -> bool:
+	var rx := fposmod(p.x + half, P)
+	var rz := fposmod(p.z + half, P)
+	return minf(rx, P - rx) < ROAD / 2.0 or minf(rz, P - rz) < ROAD / 2.0
+
+
+func block_of(p: Vector3) -> Vector2i:
+	return Vector2i(floori((p.x + half) / P), floori((p.z + half) / P))
 
 
 ## Stan świateł dla ruchu wzdłuż osi Z (ns = true) lub X: 0 zielone, 1 żółte, 2 czerwone.
@@ -281,14 +302,20 @@ func _building_mat(style: int, base: Color, trim: Color, i: int) -> ShaderMateri
 
 func _build_ground() -> void:
 	var ext := N * P + ROAD
-	var asphalt := PlaneMesh.new()
-	asphalt.size = Vector2(ext, ext)
 	var am := ShaderMaterial.new()
 	am.shader = ASPHALT_SHADER
 	am.set_shader_parameter("road_pitch", P)
 	am.set_shader_parameter("half_size", half)
 	am.set_shader_parameter("lane", LANE)
-	_add_mesh(asphalt, Vector3.ZERO, am)
+	# Jezdnia w kafelkach: każdy dostaje światła latarni ze swojej okolicy
+	# (renderer Compatibility ogranicza liczbę świateł na obiekt).
+	var tiles := N + 1
+	var ts := ext / tiles
+	var asphalt := PlaneMesh.new()
+	asphalt.size = Vector2(ts, ts)
+	for i in tiles:
+		for j in tiles:
+			_add_mesh(asphalt, Vector3(-ext / 2.0 + ts * (i + 0.5), 0.0, -ext / 2.0 + ts * (j + 0.5)), am)
 	var grass := PlaneMesh.new()
 	grass.size = Vector2(ext + 600.0, ext + 600.0)
 	_add_mesh(grass, Vector3(0, -0.05, 0), _grass_mat)
@@ -563,15 +590,17 @@ func _build_street_furniture() -> void:
 				var a := ring[k]
 				var e := ring[(k + 1) % 4]
 				var along := (e - a).normalized()
-				var out := along.cross(Vector3.UP)    # na zewnątrz kwartału (w stronę jezdni)
-				var lp := a.lerp(e, 0.5)
-				poles.append(Transform3D(Basis(), lp + Vector3(0, 3.5, 0)))
-				_add_collider_cylinder(0.14, 7.0, lp + Vector3(0, 3.5, 0))
+				var out := Vector3.UP.cross(along)    # na zewnątrz kwartału (w stronę jezdni)
 				var ab := Basis.looking_at(out, Vector3.UP)
-				arms.append(Transform3D(ab, lp + out * 0.75 + Vector3(0, 6.95, 0)))
-				lheads.append(Transform3D(ab, lp + out * 1.45 + Vector3(0, 6.88, 0)))
-				# Drzewa przy krawężniku (w parkach tylko po zewnętrznej).
-				for t in [0.2, 0.8]:
+				for lt in [0.25, 0.75]:
+					var lp := a.lerp(e, lt)
+					poles.append(Transform3D(Basis(), lp + Vector3(0, 3.5, 0)))
+					_add_collider_cylinder(0.14, 7.0, lp + Vector3(0, 3.5, 0))
+					arms.append(Transform3D(ab, lp + out * 0.75 + Vector3(0, 6.95, 0)))
+					lheads.append(Transform3D(ab, lp + out * 1.45 + Vector3(0, 6.88, 0)))
+					lamp_heads.append(lp + out * 1.45 + Vector3(0, 6.6, 0))
+				# Drzewa przy krawężniku.
+				for t in [0.08, 0.5, 0.92]:
 					var tp := a.lerp(e, t) + out * -0.35
 					tree_mid.append([tp, rng.randf_range(0.75, 1.0)])
 				if park:
@@ -581,12 +610,18 @@ func _build_street_furniture() -> void:
 				if rng.randf() < 0.55:
 					benches.append(Transform3D(Basis.looking_at(out, Vector3.UP), sub.lerp(sub_e, 0.36)))
 				if rng.randf() < 0.6:
-					bins.append(Transform3D(Basis(), a.lerp(e, 0.27) - out * 0.1))
+					bins.append(Transform3D(Basis(), a.lerp(e, 0.4) - out * 0.1))
 				if rng.randf() < 0.35:
 					hydrants.append(Transform3D(Basis(), a.lerp(e, 0.64) + out * 0.1))
 	_multimesh(pole, mat(Color(0.2, 0.22, 0.24), 0.5), poles)
 	_multimesh(arm, mat(Color(0.2, 0.22, 0.24), 0.5), arms)
-	_multimesh(lamp_head, mat(Color(1, 0.92, 0.75), 0.3, Color(1.0, 0.82, 0.55), 4.0), lheads)
+	lamp_mat = StandardMaterial3D.new()
+	lamp_mat.albedo_color = Color(1, 0.92, 0.75)
+	lamp_mat.roughness = 0.3
+	lamp_mat.emission_enabled = true
+	lamp_mat.emission = Color(1.0, 0.82, 0.55)
+	lamp_mat.emission_energy_multiplier = 1.0
+	_multimesh(lamp_head, lamp_mat, lheads)
 	_build_trees(_tree_specs + tree_mid)
 	_build_benches(benches)
 	_build_small_props(bins, hydrants)

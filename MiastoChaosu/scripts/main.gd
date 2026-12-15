@@ -11,6 +11,8 @@ const CamScript := preload("res://scripts/camera_rig.gd")
 const MissionScript := preload("res://scripts/mission.gd")
 const HudScript := preload("res://scripts/hud.gd")
 const AudioScript := preload("res://scripts/audio.gd")
+const AtmosphereScript := preload("res://scripts/atmosphere.gd")
+const SkidScript := preload("res://scripts/skidmarks.gd")
 
 const TRAFFIC_COUNT := 18
 const PARKED_COUNT := 14
@@ -46,18 +48,24 @@ var _traffic_t := 0.0
 var _bust_t := 0.0
 var _rng := RandomNumberGenerator.new()
 var audio: AudioScript
+var atmosphere: AtmosphereScript
+var skids: SkidScript
 var _red_cool := 0.0
 var _in_box := false
 
 
 func _ready() -> void:
 	_rng.randomize()
-	_setup_environment()
+	atmosphere = AtmosphereScript.new()
+	atmosphere.main = self
+	add_child(atmosphere)
 
 	city = CityScript.new()
 	city.name = "City"
 	add_child(city)
 	city.build()
+	skids = SkidScript.new()
+	add_child(skids)
 
 	cam_rig = CamScript.new()
 	add_child(cam_rig)
@@ -70,7 +78,7 @@ func _ready() -> void:
 	var start_node := Vector2i(3, 3)
 	var road_z: float = city.road_coord(start_node.y)
 	var mid_x: float = city.road_coord(start_node.x) + city.P / 2.0
-	player.global_position = Vector3(mid_x, 0.5, road_z + city.ROAD / 2.0 + 2.2)
+	player.global_position = Vector3(mid_x + 4.0, 0.5, road_z + city.ROAD / 2.0 + 2.2)
 	cam_rig.target = player
 	cam_rig.yaw = PI / 2.0 - 0.35
 
@@ -115,54 +123,6 @@ func _ready() -> void:
 	if not DisplayServer.is_touchscreen_available():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	hud.toast.call_deferred("Witaj w Mieście Chaosu! Wsiądź do czerwonego auta [F]", Color(1, 0.9, 0.5))
-
-
-func _setup_environment() -> void:
-	var env := Environment.new()
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.2, 0.32, 0.6)
-	sky_mat.sky_horizon_color = Color(0.95, 0.6, 0.4)
-	sky_mat.ground_horizon_color = Color(0.6, 0.45, 0.4)
-	sky_mat.ground_bottom_color = Color(0.15, 0.13, 0.12)
-	sky_mat.sun_angle_max = 30.0
-	sky_mat.sun_curve = 0.12
-	sky_mat.sky_curve = 0.12
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.9
-	env.ambient_light_color = Color(0.62, 0.58, 0.56)
-	env.ambient_light_sky_contribution = 0.35
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.05
-	env.tonemap_white = 6.0
-	env.glow_enabled = true
-	env.glow_intensity = 0.7
-	env.glow_bloom = 0.05
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.85, 0.6, 0.5)
-	env.fog_density = 0.0022
-	env.fog_sun_scatter = 0.35
-	env.fog_aerial_perspective = 0.6
-	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.08
-	env.adjustment_contrast = 1.05
-	var we := WorldEnvironment.new()
-	we.environment = env
-	add_child(we)
-
-	var sun := DirectionalLight3D.new()
-	sun.light_color = Color(1.0, 0.82, 0.62)
-	sun.light_energy = 1.25
-	sun.rotation_degrees = Vector3(-28.0, -50.0, 0.0)
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 160.0
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.shadow_blur = 1.5
-	sun.light_angular_distance = 0.6
-	add_child(sun)
 
 
 # ---------- Spawning ----------
@@ -213,6 +173,7 @@ func _spawn_ped() -> void:
 	var b: Vector2i = city.random_block()
 	var ring: Array[Vector3] = city.block_ring(b)
 	var ped: PedScript = PedScript.new()
+	ped.city = city
 	var idx := _rng.randi() % 4
 	ped.setup(ring, Color.from_hsv(_rng.randf(), _rng.randf_range(0.4, 0.9), _rng.randf_range(0.5, 0.95)), (idx + 1) % 4, _rng.randf() < 0.5)
 	add_child(ped)

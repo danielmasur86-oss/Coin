@@ -11,6 +11,11 @@ const WANTED_DECAY_TIME := 12.0
 
 var money := 0
 var wanted := 0
+## Pora dnia i pogoda (ustawiane przez atmosphere.gd): 0..1.
+var night := 0.0
+var rain := 0.0
+var wetness := 0.0
+var hour := 16.5
 var _calm_time := 0.0
 var _seen_timer := 0.0
 

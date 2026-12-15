@@ -26,6 +26,14 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
 - **Miasto**: elewacje z cegły, tynku, betonu i szkła; okna z ramami i parapetami, gzymsy, witryny i szyldy; wieżowce z uskokami; faktury asfaltu, płyt chodnikowych i trawy; drzewa przy ulicach, latarnie, ławki, kosze, hydranty, linie zatrzymania, auta zaparkowane przy krawężnikach.
 - **Ludzie**: postacie z tułowiem, głową, stawami kolan i łokci oraz animacją chodu i biegu.
 
+### Realizm (wersja 3)
+- **Pora dnia**: pełna doba w 16 minut. Słońce wędruje, niebo zmienia kolory, w nocy świecą okna, witryny i latarnie, a przy kamerze działają prawdziwe światła latarni. Auto gracza ma reflektory. Na ekranie widać zegar.
+- **Pogoda**: co kilka minut pada deszcz, widać krople. Asfalt i chodniki ciemnieją i błyszczą, w koleinach zbierają się kałuże z kręgami od kropli. Przyczepność opon spada o około 30%, a auta AI jadą wolniej.
+- **Uszkodzenia**: po zderzeniu karoseria się wgniata. Rozbite reflektory i tylne światła gasną, uszkodzony silnik traci moc i dymi, a przy 100% auto płonie i nie da się nim jechać. Dotyczy też aut AI i radiowozów.
+- **Ślady opon i dym** przy driftach, ręcznym i ruszaniu z buksowaniem.
+- **Piesi** przechodzą przez jezdnię po pasach, gdy auta mają czerwone. Auta zatrzymują się przed pieszymi, a piesi uskakują przed rozpędzonym autem.
+- **Faktury z reliefem**: wgłębione fugi cegieł i płyt, wnęki okien, ziarno asfaltu.
+
 ## Sterowanie
 
 - **Komputer:** WASD – ruch / jazda, mysz – kamera, Shift – bieg, Spacja – skok / hamulec ręczny, F – wsiądź / wysiądź, R – postaw auto na koła, H – pomoc, Esc – zwolnij mysz.

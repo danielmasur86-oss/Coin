@@ -11,6 +11,8 @@ uniform float seed = 0.0;
 uniform int style = 0;            // 0 tynk, 1 cegła, 2 beton, 3 szkło
 uniform float floor_h = 3.3;
 uniform float win_w = 3.0;
+global uniform float night;
+global uniform float wetness;
 
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -25,6 +27,8 @@ void fragment() {
 	float rough = 0.85;
 	float metal = 0.0;
 	vec3 glow = vec3(0.0);
+	float h = 0.0;
+	float near = 1.0 - smoothstep(25.0, 70.0, length(VERTEX));
 	if (abs(wnorm.y) < 0.5) {
 		float u = abs(wnorm.x) > 0.5 ? wpos.z : wpos.x;
 		float y = wpos.y - 0.2;
@@ -45,6 +49,8 @@ void fragment() {
 			float mortar = clamp(step(bf.x, 0.06) + step(bf.y, 0.12), 0.0, 1.0);
 			col *= mix(1.0, 0.85 + hash12(floor(b) + seed) * 0.3, detail);
 			col = mix(col, vec3(0.72, 0.7, 0.66), mortar * detail + 0.12 * (1.0 - detail));
+			float soft_mortar = smoothstep(0.1, 0.0, bf.x) + smoothstep(0.18, 0.0, bf.y);
+			h -= clamp(soft_mortar, 0.0, 1.0) * 0.008 * detail;
 		} else if (style == 2) {
 			vec2 pnl = fract(vec2(u / 3.0, y / 1.65));
 			float seam = step(pnl.x, 0.012) + step(pnl.y, 0.02);
@@ -61,8 +67,8 @@ void fragment() {
 			col = mix(glass, trim_color * 0.6, clamp(mull, 0.0, 1.0));
 			rough = mix(0.05, 0.4, clamp(mull, 0.0, 1.0));
 			metal = 0.6;
-			float h = hash12(id * 1.3 + seed);
-			glow = vec3(1.0, 0.85, 0.6) * step(h, lit_ratio * 0.6) * 0.25 * (1.0 - clamp(mull, 0.0, 1.0));
+			float hr = hash12(id * 1.3 + seed);
+			glow = vec3(1.0, 0.85, 0.6) * step(hr, lit_ratio * 0.6) * 0.25 * (1.0 - clamp(mull, 0.0, 1.0));
 		} else if (!ground) {
 			// Okno w murze: rama, wnęka, parapet.
 			float wx0 = 0.22, wx1 = 0.78, wy0 = 0.28, wy1 = 0.86;
@@ -71,13 +77,14 @@ void fragment() {
 			float mid = inwin * step(abs(f.x - 0.5), 0.012);
 			float sill = step(wx0 - 0.03, f.x) * step(f.x, wx1 + 0.03) * step(wy0 - 0.06, f.y) * step(f.y, wy0);
 			float lintel_shadow = inwin * smoothstep(wy1 - 0.12, wy1, f.y);
-			float h = hash12(id + vec2(seed, seed * 1.7));
-			float lit = step(h, lit_ratio);
+			float hr = hash12(id + vec2(seed, seed * 1.7));
+			float lit = step(hr, lit_ratio);
 			vec3 inside = mix(vec3(0.05, 0.06, 0.08), vec3(0.12, 0.14, 0.17), hash12(id * 2.7 + seed));
 			// Zasłony / żaluzje w części okien.
 			float blinds = step(0.7, hash12(id * 5.1 + seed)) * step(0.5, fract(f.y * 18.0)) * 0.05;
 			vec3 wcol = inside + blinds;
 			col = mix(col, wcol, inwin);
+			h += (-inwin * 0.08 + frame * 0.06 + sill * 0.05);
 			col = mix(col, trim_color, max(frame, mid));
 			col = mix(col, trim_color * 0.9, sill);
 			col *= 1.0 - lintel_shadow * 0.5;
@@ -88,6 +95,7 @@ void fragment() {
 			// Gzyms między piętrami.
 			float ledge = step(fract(cell.y), 0.05);
 			col = mix(col, trim_color * 0.95, ledge * (style == 1 ? 1.0 : 0.6));
+			h += ledge * 0.04;
 		} else {
 			// Parter: witryny sklepów z ramą i markizą.
 			float sx = fract(u / 6.0);
@@ -112,14 +120,18 @@ void fragment() {
 		}
 		// Przyciemnienie przy chodniku (okluzja) i lekkie zabrudzenie u dołu.
 		col *= mix(0.55, 1.0, smoothstep(0.0, 1.2, y));
+		// Zawilgocenie przy ziemi po deszczu.
+		col *= 1.0 - wetness * 0.25 * (1.0 - smoothstep(0.0, 2.0, y));
 		col *= 0.95 + 0.05 * smoothstep(0.0, 12.0, y);
 	} else {
 		// Dach: papa / żwir.
-		col = vec3(0.26, 0.26, 0.27) * (0.85 + 0.3 * fbm(wpos.xz * 0.5));
-		rough = 0.95;
+		col = vec3(0.26, 0.26, 0.27) * (0.85 + 0.3 * fbm(wpos.xz * 0.5)) * mix(1.0, 0.7, wetness);
+		rough = mix(0.95, 0.35, wetness);
 	}
+	NORMAL = bump_normal(VERTEX, NORMAL, h * near);
 	ALBEDO = col;
 	ROUGHNESS = rough;
 	METALLIC = metal;
-	EMISSION = glow;
+	// W nocy oświetlone okna i witryny świecą mocniej.
+	EMISSION = glow * mix(0.7, 3.2, night);
 }

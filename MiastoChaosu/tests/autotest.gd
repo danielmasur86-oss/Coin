@@ -53,6 +53,21 @@ func _run() -> void:
 			upright += 1
 	_check(upright >= main.traffic.size() - 1, "auta stoją na kołach: %d/%d" % [upright, main.traffic.size()])
 
+	# Piesi przechodzą przez jezdnię po pasach.
+	var crossing := 0
+	var crossed_on_red := true
+	for i in 40:
+		await _wait(0.5)
+		for n in main.get_children():
+			if n.get_script() == main.PedScript and n.state == 2:
+				crossing += 1
+	_check(crossing > 0, "piesi przechodzą przez jezdnię (próbki: %d)" % crossing)
+	var hits := 0
+	for c in get_tree().get_nodes_in_group("cars"):
+		if c.damage > 0.0:
+			hits += 1
+	print("   auta z uszkodzeniami po jeździe AI: %d" % hits)
+
 	# Chodzenie gracza
 	var p0: Vector3 = main.player.global_position
 	Input.action_press("move_forward")
@@ -100,6 +115,36 @@ func _run() -> void:
 	main.toggle_car()
 	_check(main.player_car == null and main.player.visible, "gracz wysiadł")
 
+	# Uszkodzenia: uderzenie w ścianę z rozpędu.
+	var dc = main.player_car if main.player_car else null
+	var test_car = null
+	for c in get_tree().get_nodes_in_group("cars"):
+		if c.mode == c.Mode.PARKED and c.damage == 0.0:
+			test_car = c
+			break
+	var wall_p: Vector3 = Vector3(main.city.half + main.city.ROAD / 2.0 - 6.0, 0.8, main.city.lane_point(Vector2i(6, 2), Vector2i(6, 3), 0.5).z)
+	test_car.teleport(Transform3D(Basis.looking_at(Vector3.RIGHT, Vector3.UP, true), wall_p - Vector3(4, 0, 0)))
+	await _wait(0.7)
+	test_car.linear_velocity = Vector3(16, 0, 0)
+	await _wait(1.5)
+	_check(test_car.damage > 20.0, "uszkodzenie po uderzeniu w mur przy 58 km/h: %.0f%%" % test_car.damage)
+
+	# Pora dnia i pogoda.
+	main.atmosphere.hour = 23.0
+	main.atmosphere.raining = true
+	Game.rain = 1.0
+	await _wait(1.0)
+	_check(Game.night > 0.9, "noc o 23:00 (night=%.2f)" % Game.night)
+	var lit := 0
+	for l in main.atmosphere._lamps:
+		if l.visible:
+			lit += 1
+	_check(lit > 0, "latarnie świecą w nocy: %d" % lit)
+	main.atmosphere.hour = 13.0
+	main.atmosphere.raining = false
+	await _wait(0.5)
+	_check(Game.night < 0.05, "dzień o 13:00 (night=%.2f)" % Game.night)
+
 	# Pościg
 	Game.add_wanted(3)
 	var max_chasing := 0
@@ -123,6 +168,6 @@ func _run() -> void:
 
 	# Misja i monety
 	_check(main.mission.marker_position() != null or main.mission.state == 2, "misja aktywna, stan=%d" % main.mission.state)
-	print("   pieniądze: $%d, piesi: %d" % [Game.money, get_tree().get_nodes_in_group("cars").size()])
+	print("   pieniądze: $%d, auta: %d" % [Game.money, get_tree().get_nodes_in_group("cars").size()])
 	print("WYNIK: ", "WSZYSTKO OK" if ok else "SĄ BŁĘDY")
 	get_tree().quit(0 if ok else 1)

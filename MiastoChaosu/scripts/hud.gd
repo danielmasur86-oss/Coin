@@ -10,6 +10,7 @@ var touch_enabled := false
 
 var _root: Control
 var _money: Label
+var _clock: Label
 var _mission: Label
 var _speed: Label
 var _hint: Label
@@ -43,6 +44,9 @@ func _ready() -> void:
 	_money.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_place(_money, 1, 0, 1, 0, -340, 12, -20, 56)
 	_money.text = "$0"
+	_clock = _label(20, Color(0.9, 0.92, 1.0))
+	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_place(_clock, 1, 0, 1, 0, -340, 104, -22, 132)
 
 	var stars := StarsScript.new()
 	_root.add_child(stars)
@@ -199,6 +203,9 @@ func _process(delta: float) -> void:
 	_toast.modulate.a = clampf(_toast_t, 0.0, 1.0)
 	_big_t -= delta
 	_big.modulate.a = clampf(_big_t, 0.0, 1.0)
+	var hh := int(Game.hour)
+	var mm := int((Game.hour - hh) * 60.0)
+	_clock.text = "%02d:%02d%s" % [hh, mm, "  deszcz" if Game.rain > 0.3 else ""]
 	if main and main.player_car:
 		var pc = main.player_car
 		var gtxt: String = "R" if pc.forward_speed() < -0.5 else ("N" if absf(pc.forward_speed()) < 0.3 else str(pc.gear))

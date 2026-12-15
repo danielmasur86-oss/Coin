@@ -1,12 +1,26 @@
 extends Area3D
-## Pieszy spacerujący dookoła kwartału. Potrącony przez auto – przewraca się (fizyka).
+## Pieszy spacerujący dookoła kwartału. Na rogach czasem przechodzi przez jezdnię
+## po pasach – czeka na czerwone dla aut. Uskakuje przed nadjeżdżającym autem.
+## Potrącony przez auto – przewraca się (fizyka).
 
 signal knocked_down
 
 const Humanoid := preload("res://scripts/humanoid.gd")
 const MeshLib := preload("res://scripts/mesh_lib.gd")
 
+enum State { WALK, WAIT, CROSS }
+
+var city
 var ring: Array[Vector3] = []
+var state: State = State.WALK
+var _cross_from := Vector3.ZERO
+var _cross_to := Vector3.ZERO
+var _cross_ns := true
+var _cross_speed := 1.5
+var _wait_t := 0.0
+var _dodge_t := 0.0
+var _dodge_v := Vector3.ZERO
+var _look_t := 0.0
 var color := Color.WHITE
 var dir_sign := 1
 var speed := 1.4
@@ -29,7 +43,8 @@ func _ready() -> void:
 	collision_layer = 8
 	collision_mask = 4
 	monitoring = true
-	monitorable = false
+	monitorable = true      # widoczny dla czujnika aut (hamują przed przejściem)
+	_look_t = randf() * 0.25
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.4
@@ -66,16 +81,142 @@ static func _shadow_mat() -> StandardMaterial3D:
 func _physics_process(delta: float) -> void:
 	if _knocked or ring.is_empty():
 		return
+	_look_t -= delta
+	if _look_t <= 0.0:
+		_look_t = 0.2
+		_check_danger()
+	var move := Vector3.ZERO
+	var spd := speed
+	if _dodge_t > 0.0:
+		_dodge_t -= delta
+		move = _dodge_v * delta
+		spd = _dodge_v.length()
+	else:
+		match state:
+			State.WALK:
+				move = _walk(delta)
+			State.WAIT:
+				_wait(delta)
+				spd = 0.0
+			State.CROSS:
+				move = _cross(delta)
+				spd = _cross_speed
+	if move.length() > 0.0001:
+		global_position += move
+		model.rotation.y = lerp_angle(model.rotation.y, atan2(move.x, move.z), 8.0 * delta)
+	elif state == State.WAIT:
+		var face := _cross_to - global_position
+		model.rotation.y = lerp_angle(model.rotation.y, atan2(face.x, face.z), 4.0 * delta)
+	if city:
+		global_position.y = 0.0 if city.on_road(global_position) else city.CURB
+	_t += delta * spd * 4.0
+	Humanoid.animate(_joints, _t, spd / 9.0)
+
+
+func _walk(delta: float) -> Vector3:
 	var target := ring[_idx]
 	var to := target - global_position
 	to.y = 0.0
 	if to.length() < 0.3:
+		if city and randf() < 0.35 and _plan_crossing(target):
+			return Vector3.ZERO
 		_idx = posmod(_idx + dir_sign, ring.size())
+		return Vector3.ZERO
+	return to.normalized() * minf(speed * delta, to.length())
+
+
+## Na rogu kwartału: wybór przejścia na sąsiedni kwartał.
+func _plan_crossing(corner: Vector3) -> bool:
+	var b: Vector2i = city.block_of(corner)
+	var c: Vector3 = city.block_center(b)
+	var sx := signf(corner.x - c.x)
+	var sz := signf(corner.z - c.z)
+	var span: float = 2.0 * (city.P / 2.0 - absf(corner.x - c.x))
+	var options := []
+	if b.x + int(sx) >= 0 and b.x + int(sx) < city.N:
+		options.append([Vector3(sx, 0, 0), true])     # idzie wzdłuż X – przecina ulicę biegnącą wzdłuż Z
+	if b.y + int(sz) >= 0 and b.y + int(sz) < city.N:
+		options.append([Vector3(0, 0, sz), false])
+	if options.is_empty():
+		return false
+	var o: Array = options[randi() % options.size()]
+	var dir: Vector3 = o[0]
+	_cross_ns = o[1]
+	_cross_from = corner + dir * (absf(span) / 2.0 - city.ROAD / 2.0 - 0.3)
+	_cross_to = corner + dir * absf(span)
+	state = State.WAIT
+	_wait_t = 0.0
+	return true
+
+
+func _wait(delta: float) -> void:
+	_wait_t += delta
+	var to := _cross_from - global_position
+	to.y = 0.0
+	if to.length() > 0.2:
+		global_position += to.normalized() * minf(speed * delta, to.length())
 		return
-	global_position += to.normalized() * minf(speed * delta, to.length())
-	model.rotation.y = lerp_angle(model.rotation.y, atan2(to.x, to.z), 8.0 * delta)
-	_t += delta * speed * 4.0
-	Humanoid.animate(_joints, _t, speed / 9.0)
+	# Rusza na początku czerwonego dla aut, żeby zdążyć przejść.
+	var length := _cross_from.distance_to(_cross_to)
+	var left: float = city.red_remaining(_cross_ns)
+	if left > 7.0:
+		_cross_speed = maxf(speed * 1.1, length / (left - 2.0))
+		state = State.CROSS
+	elif _wait_t > 40.0:
+		state = State.WALK
+
+
+func _cross(delta: float) -> Vector3:
+	var to := _cross_to - global_position
+	to.y = 0.0
+	# Zielone dla aut, a pieszy jeszcze na jezdni – przyspiesza.
+	if city.light_state(_cross_ns) != 2:
+		_cross_speed = maxf(_cross_speed, 3.2)
+	if to.length() < 0.3:
+		_arrive()
+		return Vector3.ZERO
+	return to.normalized() * minf(_cross_speed * delta, to.length())
+
+
+func _arrive() -> void:
+	var b: Vector2i = city.block_of(_cross_to)
+	ring = city.block_ring(b)
+	var best := 0
+	for i in ring.size():
+		if ring[i].distance_to(_cross_to) < ring[best].distance_to(_cross_to):
+			best = i
+	_idx = best
+	dir_sign = 1 if randf() < 0.5 else -1
+	state = State.WALK
+
+
+## Uskok przed autem, które jedzie prosto na pieszego.
+func _check_danger() -> void:
+	if _dodge_t > 0.0:
+		return
+	var p := global_position
+	for car in get_tree().get_nodes_in_group("cars"):
+		var c := car as Node3D
+		var rel := p - c.global_position
+		rel.y = 0.0
+		if rel.length_squared() > 225.0:
+			continue
+		var v: Vector3 = (car as RigidBody3D).linear_velocity
+		v.y = 0.0
+		var vl2 := v.length_squared()
+		if vl2 < 16.0:
+			continue
+		var t := rel.dot(v) / vl2
+		if t < 0.0 or t > 1.4:
+			continue
+		var closest := rel - v * t
+		if closest.length() < 1.7:
+			var away := closest
+			if away.length() < 0.2:
+				away = v.cross(Vector3.UP)
+			_dodge_v = away.normalized() * 6.0
+			_dodge_t = 0.45
+			return
 
 
 func _on_body_entered(body: Node3D) -> void:
