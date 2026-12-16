@@ -54,10 +54,10 @@ func _ready() -> void:
 	add_child(cs)
 	model = Node3D.new()
 	add_child(model)
-	var skins := [Color(0.96, 0.8, 0.68), Color(0.87, 0.67, 0.52), Color(0.68, 0.48, 0.34), Color(0.45, 0.3, 0.2), Color(0.3, 0.2, 0.14)]
+	var skins := [Color(0.96, 0.74, 0.62), Color(0.9, 0.64, 0.5), Color(0.76, 0.52, 0.38), Color(0.55, 0.37, 0.26), Color(0.36, 0.24, 0.17)]
 	var hairs := [Color(0.08, 0.06, 0.05), Color(0.3, 0.18, 0.1), Color(0.6, 0.45, 0.25), Color(0.75, 0.72, 0.68), Color(0.15, 0.1, 0.06)]
 	var pants := [Color(0.12, 0.15, 0.28), Color(0.1, 0.1, 0.11), Color(0.35, 0.3, 0.24), Color(0.25, 0.27, 0.3), Color(0.45, 0.4, 0.35)]
-	_joints = Humanoid.build(model, color, pants[randi() % pants.size()], skins[randi() % skins.size()], hairs[randi() % hairs.size()], randf_range(1.58, 1.92), randf_range(0.92, 1.15))
+	_joints = Humanoid.build(model, color, pants[randi() % pants.size()], skins[randi() % skins.size()], hairs[randi() % hairs.size()], randf_range(1.6, 1.94), randf_range(0.96, 1.05))
 	var sh := PlaneMesh.new()
 	sh.size = Vector2(0.9, 0.9)
 	var smi := MeshInstance3D.new()

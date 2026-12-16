@@ -18,6 +18,9 @@ const TreeGen := preload("res://scripts/tree_gen.gd")
 const BROAD_VARIANTS := 6
 const CONIFER_VARIANTS := 2
 const Interiors := preload("res://scripts/interiors.gd")
+const BuildingGen := preload("res://scripts/building_gen.gd")
+const PROC_SHADER := preload("res://shaders/building_proc.gdshader")
+const StreetDetails := preload("res://scripts/street_details.gd")
 const BLD := "res://assets/buildings/"
 const TREES := "res://assets/trees/"
 # Modele Kenney: niskie kamienice, średnie biurowce, wieżowce.
@@ -40,6 +43,8 @@ var _mat_cache := {}
 var _building_mats: Array[ShaderMaterial] = []
 var _static: StaticBody3D
 var _tower_mats: Array[ShaderMaterial] = []
+var _proc_mats := {}            # "styl_poziom" → materiał kamienic
+var _looks: Array = []
 var _model_cache := {}
 var _grass_mat: ShaderMaterial
 var _sidewalk_mat: ShaderMaterial
@@ -194,6 +199,12 @@ func random_block() -> Vector2i:
 	return Vector2i(rng.randi_range(0, N - 1), rng.randi_range(0, N - 1))
 
 
+## Czy punkt jest blisko miejsca startu gracza (main.gd) – tam nie stawiamy przeszkód.
+func near_spawn(p: Vector3, r: float) -> bool:
+	var sp := Vector3(road_coord(3) + P / 2.0 + 4.0, p.y, road_coord(3) + ROAD / 2.0 + 2.2)
+	return p.distance_to(sp) < r
+
+
 func is_park(b: Vector2i) -> bool:
 	return b in parks
 
@@ -292,8 +303,21 @@ func _make_building_materials() -> void:
 		[0, Color(0.86, 0.66, 0.58)],
 		[2, Color(0.78, 0.77, 0.74)],
 	]
+	_looks = looks
 	for i in looks.size():
 		_building_mats.append(_building_mat(looks[i][0], looks[i][1]))
+	for style in 3:
+		for lv in 2:
+			var pm := ShaderMaterial.new()
+			pm.shader = PROC_SHADER
+			var tex_name: String = ["plaster", "brick", "concrete"][style]
+			pm.set_shader_parameter("tex_own_color", 1.0 if style == 1 else 0.0)
+			pm.set_shader_parameter("tex_avg", [Vector3(0.711, 0.707, 0.678), Vector3(0.689, 0.552, 0.398), Vector3(0.366, 0.351, 0.336)][style])
+			pm.set_shader_parameter("tex_scale", [3.5, 2.2, 3.0][style])
+			pm.set_shader_parameter("wall_color", load(TEX + tex_name + "_color.jpg"))
+			pm.set_shader_parameter("wall_normal", load(TEX + tex_name + "_normal.jpg"))
+			pm.set_shader_parameter("lit_ratio", 0.22 + lv * 0.18)
+			_proc_mats["%d_%d" % [style, lv]] = pm
 	var towers := [
 		[2, Color(0.82, 0.82, 0.8)],
 		[2, Color(0.7, 0.72, 0.74)],
@@ -381,7 +405,7 @@ func _build_block(b: Vector2i) -> void:
 	if rng.randf() < 0.22:
 		var s := rng.randf_range(0.72, 0.92)
 		var dirs := [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]
-		_building(c, Vector2(inner * s, inner * s), dirs[rng.randi() % 4], true)
+		_building(c, Vector2(inner * s, inner * s), dirs[rng.randi() % 4], true, dirs)
 	else:
 		var ls := (inner - 1.0) / 2.0
 		for ix in 2:
@@ -393,12 +417,15 @@ func _build_block(b: Vector2i) -> void:
 				off.z += signf(off.z) * (ls - fp.y) / 2.0
 				# Front (drzwi) w stronę jednej z dwóch ulic przy narożnej działce.
 				var face := Vector3(signf(off.x), 0, 0) if rng.randf() < 0.5 else Vector3(0, 0, signf(off.z))
-				_building(c + off, fp, face, false)
+				_building(c + off, fp, face, false, [Vector3(signf(off.x), 0, 0), Vector3(0, 0, signf(off.z))])
 
 
 ## Budynek z modelu GLB wpasowany w działkę: front (+Z modelu) w stronę ulicy.
-func _building(pos: Vector3, fp: Vector2, face: Vector3, tower: bool) -> void:
+func _building(pos: Vector3, fp: Vector2, face: Vector3, tower: bool, streets: Array = []) -> void:
 	var center_factor := 1.0 - clampf(Vector2(pos.x, pos.z).length() / (half * 1.2), 0.0, 1.0)
+	if not tower:
+		_proc_building(pos, fp, face, streets, center_factor)
+		return
 	var m: ShaderMaterial
 	var name: String
 	if tower:
@@ -455,6 +482,46 @@ func _building(pos: Vector3, fp: Vector2, face: Vector3, tower: bool) -> void:
 		blink.radius = 0.35
 		blink.height = 0.7
 		_add_mesh(blink, p + Vector3(0, CURB + h + 0.4, 0), mat(Color.RED, 0.5, Color.RED, 4.0))
+
+
+## Kamienica / blok z generatora (building_gen.gd) na całą działkę.
+func _proc_building(pos: Vector3, fp: Vector2, face: Vector3, streets: Array, center_factor: float) -> void:
+	var along_x := absf(face.z) > 0.5
+	var W := fp.x if along_x else fp.y
+	var D := fp.y if along_x else fp.x
+	var mid := rng.randf() < 0.25 + center_factor * 0.7
+	var floors := rng.randi_range(5, 8) if mid else rng.randi_range(3, 5)
+	floors += int(center_factor * 2.5 * rng.randf())
+	var kind := -1
+	var roll := rng.randf()
+	# 0 sklep, 1 mieszkania, 2 biurowiec, 3 bar, 4 siłownia, 5 hotel (patrz interiors.gd).
+	if not mid:
+		kind = 0 if roll < 0.25 else (1 if roll < 0.45 else (3 if roll < 0.6 else (4 if roll < 0.7 else -1)))
+	else:
+		kind = 1 if roll < 0.22 else (2 if roll < 0.32 else (5 if roll < 0.46 else (0 if roll < 0.54 else (3 if roll < 0.62 else (4 if roll < 0.69 else -1)))))
+	var look: Array = _looks[rng.randi() % _looks.size()]
+	var style: int = look[0]
+	var tint: Color = look[1]
+	if style == 1:
+		tint = Color(0.9, 0.86, 0.82)
+	var roof_terrace := kind == 2 or kind == 5
+	var g := BuildingGen.new()
+	g.make_style(rng.randi(), floors, tint, roof_terrace)
+	var yaw := atan2(face.x, face.z)
+	var basis := Basis(Vector3.UP, yaw)
+	var local_streets: Array = []
+	for sd: Vector3 in streets:
+		local_streets.append((basis.inverse() * sd).round())
+	var mi := MeshInstance3D.new()
+	mi.mesh = g.build(W, D, local_streets, kind >= 0, not roof_terrace)
+	mi.transform = Transform3D(basis, pos + Vector3(0, CURB, 0))
+	mi.material_override = _proc_mats["%d_%d" % [style, rng.randi() % 2]]
+	add_child(mi)
+	var h := g.height()
+	var size := Vector3(W, h, D) if along_x else Vector3(D, h, W)
+	_add_collider_box(size, pos + Vector3(0, CURB + h / 2.0, 0))
+	if kind >= 0:
+		_add_door(pos + face * D / 2.0, face, kind, pos + Vector3(0, CURB + h, 0), Vector2(W, D))
 
 
 ## `roof` = środek dachu (góra pudła kolizji), `roof_size` = (długość pierzei, głębokość).
@@ -709,6 +776,7 @@ func _build_street_furniture() -> void:
 	var benches: Array[Transform3D] = _bench_specs.duplicate()
 	var bins: Array[Transform3D] = []
 	var hydrants: Array[Transform3D] = []
+	var stops: Array[Transform3D] = []
 	for bx in N:
 		for by in N:
 			var b := Vector2i(bx, by)
@@ -735,9 +803,12 @@ func _build_street_furniture() -> void:
 					continue
 				var sub := a - out * 0.75
 				var sub_e := e - out * 0.75
-				if rng.randf() < 0.55:
+				var stop := rng.randf() < 0.13 and not near_spawn(a.lerp(e, 0.4), 7.0)
+				if stop:
+					stops.append(Transform3D(Basis.looking_at(-out, Vector3.UP), a.lerp(e, 0.4) - out * 1.0))
+				if rng.randf() < 0.55 and not stop:
 					benches.append(Transform3D(Basis.looking_at(out, Vector3.UP), sub.lerp(sub_e, 0.36)))
-				if rng.randf() < 0.6:
+				if rng.randf() < 0.6 and not stop:
 					bins.append(Transform3D(Basis(), a.lerp(e, 0.4) - out * 0.1))
 				if rng.randf() < 0.35:
 					hydrants.append(Transform3D(Basis(), a.lerp(e, 0.64) + out * 0.1))
@@ -753,6 +824,7 @@ func _build_street_furniture() -> void:
 	_build_trees(_tree_specs + tree_mid)
 	_build_benches(benches)
 	_build_small_props(bins, hydrants)
+	StreetDetails.new().build(self, stops)
 
 
 ## Drzewa proceduralne (tree_gen.gd): kilka odmian liściastych i iglastych, każda jako

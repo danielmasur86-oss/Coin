@@ -29,9 +29,25 @@ const SHAPE := {
 ## Kości, których skala przechodzi na dzieci (palce, czubek głowy, palce stóp).
 const SHAPE_INHERIT := ["Head", "LeftHand", "RightHand", "LeftFoot", "RightFoot"]
 
+## Typy budowy ciała (mnożniki szerokości/grubości kości): przeciętna, szczupła, tęga, wysportowana.
+const BODY_TYPES := [
+	{},
+	{"Hips": Vector3(0.92, 1, 0.92), "Spine": Vector3(0.9, 1, 0.88), "Chest": Vector3(0.9, 1, 0.88), "UpperChest": Vector3(0.92, 1, 0.9),
+		"LeftArm": Vector3(0.88, 1, 0.88), "RightArm": Vector3(0.88, 1, 0.88), "LeftUpLeg": Vector3(0.88, 1, 0.88), "RightUpLeg": Vector3(0.88, 1, 0.88)},
+	{"Hips": Vector3(1.15, 1, 1.18), "Spine": Vector3(1.2, 1, 1.3), "Chest": Vector3(1.15, 1, 1.22), "UpperChest": Vector3(1.08, 1, 1.1), "Neck": Vector3(1.15, 1, 1.15),
+		"LeftArm": Vector3(1.12, 1, 1.12), "RightArm": Vector3(1.12, 1, 1.12), "LeftUpLeg": Vector3(1.15, 1, 1.15), "RightUpLeg": Vector3(1.15, 1, 1.15)},
+	{"Hips": Vector3(0.95, 1, 0.95), "Spine": Vector3(0.95, 1, 0.95), "Chest": Vector3(1.06, 1, 1.05), "UpperChest": Vector3(1.14, 1, 1.06),
+		"LeftArm": Vector3(1.1, 1, 1.1), "RightArm": Vector3(1.1, 1, 1.1), "LeftForeArm": Vector3(1.06, 1, 1.06), "RightForeArm": Vector3(1.06, 1, 1.06)},
+]
+## Kolory skóry i włosów w teksturach (sRGB) – punkt odniesienia dla podmiany odcienia.
+const SKIN_REF := {"survivorFemaleA": Color8(124, 81, 58)}
+const HAIR_REF := {"skaterMaleA": Color8(77, 22, 14), "survivorMaleB": Color8(163, 104, 65), "survivorFemaleA": Color8(34, 25, 21)}
+const CHAR_SHADER := preload("res://shaders/character.gdshader")
+
 static var _library: AnimationLibrary
 static var _skin_mats := {}
-static var _shaped := {}        # mesh, skin, rests, height, lift
+static var _shaped_by := {}     # typ budowy → {mesh, skin, rests, height, lift}
+static var _shaped := {}
 
 
 static func _get_library() -> AnimationLibrary:
@@ -53,21 +69,38 @@ static func _get_library() -> AnimationLibrary:
 	return _library
 
 
-static func _skin_material(skin_name: String) -> StandardMaterial3D:
-	if not _skin_mats.has(skin_name):
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = load(SKINS_DIR + skin_name + ".png")
-		m.roughness = 0.85
-		_skin_mats[skin_name] = m
-	return _skin_mats[skin_name]
+## Materiał skóry; tone/hair = kolory docelowe (alfa 0 = bez zmian), hue = obrót barwy ubrań.
+static func _skin_material(skin_name: String, tone := Color(0, 0, 0, 0), hair := Color(0, 0, 0, 0), hue := -1.0) -> ShaderMaterial:
+	var key := "%s|%s|%s|%.2f" % [skin_name, tone.to_html(), hair.to_html(), hue]
+	if not _skin_mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = CHAR_SHADER
+		m.set_shader_parameter("albedo_tex", load(SKINS_DIR + skin_name + ".png"))
+		var recolor := tone.a > 0.0
+		m.set_shader_parameter("recolor", 1.0 if recolor else 0.0)
+		if recolor:
+			var sr: Color = SKIN_REF.get(skin_name, Color8(245, 142, 109))
+			var hr: Color = HAIR_REF.get(skin_name, Color8(34, 15, 15))
+			m.set_shader_parameter("skin_ref", Vector3(sr.r, sr.g, sr.b))
+			m.set_shader_parameter("hair_ref", Vector3(hr.r, hr.g, hr.b))
+			m.set_shader_parameter("skin_new", Vector3(tone.r, tone.g, tone.b))
+			var hc := hair if hair.a > 0.0 else hr
+			m.set_shader_parameter("hair_new", Vector3(hc.r, hc.g, hc.b))
+			m.set_shader_parameter("cloth_hue", maxf(hue, 0.0))
+			var h := absi(hash(key))
+			m.set_shader_parameter("cloth_sat", 0.75 + float(h % 50) / 100.0)
+			m.set_shader_parameter("cloth_val", 0.75 + float((h / 50) % 40) / 100.0)
+		_skin_mats[key] = m
+	return _skin_mats[key]
 
 
 ## Raz na grę przelicza model na ludzkie proporcje: nowe pozycje spoczynkowe kości,
 ## przesunięte wierzchołki siatki (każdy według wag swoich kości) i nowe macierze wiązań skóry.
 ## Animacje obracają tylko kości, więc działają bez zmian.
-static func _get_shaped(body: Node) -> Dictionary:
-	if not _shaped.is_empty():
-		return _shaped
+static func _get_shaped(body: Node, btype: int = 0) -> Dictionary:
+	if _shaped_by.has(btype):
+		return _shaped_by[btype]
+	var extra: Dictionary = BODY_TYPES[btype]
 	var sk: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0]
 	var mi: MeshInstance3D = body.find_children("*", "MeshInstance3D", true, false)[0]
 	var n := sk.get_bone_count()
@@ -79,7 +112,7 @@ static func _get_shaped(body: Node) -> Dictionary:
 	for i in n:
 		var par := sk.get_bone_parent(i)
 		var bname := sk.get_bone_name(i)
-		var own: Vector3 = SHAPE.get(bname, Vector3.ONE)
+		var own: Vector3 = SHAPE.get(bname, Vector3.ONE) * extra.get(bname, Vector3.ONE)
 		var inh: Vector3 = passdown[par] if par >= 0 else Vector3.ONE
 		eff.append(inh * own)
 		passdown.append(inh * own if bname in SHAPE_INHERIT else inh)
@@ -174,22 +207,40 @@ static func _get_shaped(body: Node) -> Dictionary:
 		var flags := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, flags)
 		mesh.surface_set_material(si, mi.mesh.surface_get_material(si))
-	_shaped = {"mesh": mesh, "skin": new_skin, "rests": rests,
+	var res := {"mesh": mesh, "skin": new_skin, "rests": rests,
 		"height": new_max - new_min, "lift": old_min - new_min}
-	return _shaped
+	_shaped_by[btype] = res
+	if btype == 0:
+		_shaped = res
+	return res
 
 
 static func model_height() -> float:
+	if _shaped.is_empty():
+		return MODEL_HEIGHT
 	return _shaped.get("height", MODEL_HEIGHT)
 
 
 ## Buduje postać (stopy na y=0, twarz w stronę +Z). Kolory są ignorowane – wygląd daje skóra
 ## (skin_name; pusta = losowa skóra cywila). Zwraca dane do animate().
 static func build(root: Node3D, _top: Color, _bottom: Color, _skin: Color, _hair: Color, height: float = 1.78, wide: float = 1.0, skin_name: String = "") -> Dictionary:
-	if skin_name == "":
+	# Cywile (bez podanej skóry) dostają losowy strój, budowę, odcień skóry, włosy i kolory ubrań.
+	var civilian := skin_name == ""
+	var btype := 0
+	var mat: Material
+	if civilian:
 		skin_name = CIVILIAN_SKINS[randi() % CIVILIAN_SKINS.size()]
+		if skin_name.contains("Female"):
+			height *= 0.94
+		var r := randf()
+		btype = 0 if r < 0.4 else (1 if r < 0.65 else (2 if r < 0.85 else 3))
+		var tone := Color(_skin.r, _skin.g, _skin.b, 1.0)
+		var hue := float(randi() % 8) / 8.0
+		mat = _skin_material(skin_name, tone, Color(_hair.r, _hair.g, _hair.b, 1.0), hue)
+	else:
+		mat = _skin_material(skin_name)
 	var body: Node3D = (load(MODEL) as PackedScene).instantiate()
-	var shaped := _get_shaped(body)
+	var shaped := _get_shaped(body, btype)
 	var s := height / float(shaped["height"])
 	body.scale = Vector3(s * wide, s, s * wide)
 	body.position.y = float(shaped["lift"]) * s
@@ -202,7 +253,7 @@ static func build(root: Node3D, _top: Color, _bottom: Color, _skin: Color, _hair
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 		mi.mesh = shaped["mesh"]
 		mi.skin = shaped["skin"]
-		mi.material_override = _skin_material(skin_name)
+		mi.material_override = mat
 		mi.visibility_range_end = 80.0
 
 	var ap := AnimationPlayer.new()

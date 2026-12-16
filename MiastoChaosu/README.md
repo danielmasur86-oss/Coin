@@ -78,6 +78,18 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
 - Skóra `survivorFemaleA` miała w oryginalnej teksturze jaskrawoczerwony odcień; zmieniłem go na naturalny brąz.
 - Nadal to stylizowane modele (proste bryły, malowane twarze), a nie fotorealistyczni ludzie.
 
+### Kamienice, detale ulic i różnorodni ludzie (wersja 10)
+- **Proceduralne kamienice i bloki** (`scripts/building_gen.gd`, `shaders/building_proc.gdshader`) zamiast „klockowych” modeli niskich i średnich budynków:
+  - prawdziwe otwory okienne z głębokimi ościeżami, szybą z ramą i szprosami oraz pokojem za nią (firanki, rolety, nocą zapalone światło);
+  - parapety, nadproża, cokół, gzymsy między piętrami i pod dachem;
+  - balkony z betonową lub metalową balustradą;
+  - parter ze sklepami (witryny, szyld, pasiaste markizy) albo z oknami mieszkań i drzwiami do klatki;
+  - dach płaski z attyką, nadbudówką, klimatyzatorami i wywietrznikami albo dwuspadowy z dachówką i kominami.
+  - Każdy budynek ma losowy styl (kamienica / nowszy blok), liczbę pięter, kolor tynku lub cegłę. Wieżowce w centrum to nadal modele Kenney.
+- **Detale ulic** (`scripts/street_details.gd`): włazy kanałowe i kratki ściekowe, znaki (przejście dla pieszych, parking, ograniczenie do 50), słupki na narożnikach, wiaty przystankowe, stojaki z rowerami, parkometry, szafki energetyczne, donice z kwiatami, słupy ogłoszeniowe z afiszami, papierki i liście przy krawężnikach.
+- **Różnorodni ludzie**: przechodnie mają różny wzrost (kobiety średnio niższe), cztery typy budowy ciała (przeciętna, szczupła, tęga, wysportowana), różny odcień skóry, kolor włosów i kolory ubrań (`shaders/character.gdshader` przekolorowuje tę samą teksturę).
+- Ograniczenia: elewacje są generowane z prostych brył (bez rzeźbionych detali), a postacie to nadal stylizowane modele z malowanymi twarzami.
+
 ## Licencje zasobów
 - Meble: [Kenney – Furniture Kit](https://kenney.nl/assets/furniture-kit), CC0 (`assets/interior/furniture/License-Kenney-FurnitureKit.txt`).
 - Produkty w sklepie, butelki, szklanki i jedzenie w barze: [Kenney – Food Kit](https://kenney.nl/assets/food-kit), CC0 (`assets/interior/food/License-Kenney-FoodKit.txt`).
@@ -108,6 +120,8 @@ scripts/city.gd        – generator miasta + graf ulic dla AI
 scripts/car.gd         – samochód: gracz / ruch uliczny / radiowóz
 scripts/car_model.gd   – wczytanie modelu auta (GLB), skala, podział na lakier/szyby/światła
 scripts/humanoid.gd    – postać z kośćmi i animacją (piesi i gracz)
+scripts/building_gen.gd – generator kamienic i bloków
+scripts/street_details.gd – detale ulic (znaki, przystanki, rowery…)
 assets/                – modele 3D, skóry postaci, tekstury (licencje w podfolderach)
 scripts/player.gd      – postać gracza
 scripts/pedestrian.gd  – piesi
