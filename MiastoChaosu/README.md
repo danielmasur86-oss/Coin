@@ -71,13 +71,20 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
 - **Filmowe tony obrazu** (AgX): mniej przepalonych bieli i bardziej „fotograficzne” kolory.
 - Czego się nie da tutaj zrobić: postacie, auta i bryły budynków to nadal modele Kenney (prostsze, „zabawkowe” kształty). Fotorealistycznych darmowych modeli z odpowiednią licencją nie da się stąd pobrać, a wersja przeglądarkowa działa w trybie zgodności Godota (bez SSAO i odbić w czasie rzeczywistym).
 
+### Ludzkie proporcje postaci (wersja 9)
+- Postacie nie są już „chibi”: przy starcie gry model jest raz przeliczany na proporcje dorosłego człowieka. Głowa zajmuje ok. 14% wzrostu (wcześniej 27%), nogi prawie połowę, ręce są dłuższe, a tułów, ramiona i nogi smuklejsze.
+- Działa to na poziomie szkieletu: nowe położenia kości i przesunięte wierzchołki siatki według wag kości (`scripts/humanoid.gd`, tabela `SHAPE`). Animacje obracają tylko kości, więc chód i bieg działają bez zmian, a wzrost w metrach się nie zmienia.
+- Dotyczy wszystkich: gracza, przechodniów, policji i ludzi we wnętrzach.
+- Skóra `survivorFemaleA` miała w oryginalnej teksturze jaskrawoczerwony odcień; zmieniłem go na naturalny brąz.
+- Nadal to stylizowane modele (proste bryły, malowane twarze), a nie fotorealistyczni ludzie.
+
 ## Licencje zasobów
 - Meble: [Kenney – Furniture Kit](https://kenney.nl/assets/furniture-kit), CC0 (`assets/interior/furniture/License-Kenney-FurnitureKit.txt`).
 - Produkty w sklepie, butelki, szklanki i jedzenie w barze: [Kenney – Food Kit](https://kenney.nl/assets/food-kit), CC0 (`assets/interior/food/License-Kenney-FoodKit.txt`).
 - Budynki: [Kenney – City Kit (Commercial)](https://kenney.nl/assets/city-kit-commercial), CC0 (`assets/buildings/License-Kenney-CityKitCommercial.txt`).
 - Drzewa: proceduralne (`scripts/tree_gen.gd`), tekstury liści wygenerowane własnym skryptem (`tools/gen_leaves.py`).
 - Auta i części: [Kenney – Car Kit](https://kenney.nl/assets/car-kit), CC0 (`assets/vehicles/License-Kenney-CarKit.txt`).
-- Postacie i animacje: [Kenney – Animated Characters](https://kenney.nl/assets/animated-characters-1) (autor Kay Lousberg), CC0 (`assets/characters/License-Kenney-AnimatedCharacters.txt`).
+- Postacie i animacje: [Kenney – Animated Characters](https://kenney.nl/assets/animated-characters-1) (autor Kay Lousberg), CC0 (`assets/characters/License-Kenney-AnimatedCharacters.txt`); proporcje przeliczane w kodzie, odcień skóry w `survivorFemaleA.png` zmieniony.
 - Tekstury: [ambientCG](https://ambientcg.com), CC0 1.0, w wersji przygotowanej przez repozytorium `itz019/tls-textures` (`assets/textures/SOURCE-ambientCG.md`).
 - Kod gry: własny.
 

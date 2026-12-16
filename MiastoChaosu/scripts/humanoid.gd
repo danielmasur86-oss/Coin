@@ -7,10 +7,31 @@ const MODEL := "res://assets/characters/characterMedium.fbx"
 const ANIMS := {"idle": "res://assets/characters/idle.fbx", "run": "res://assets/characters/run.fbx"}
 const SKINS_DIR := "res://assets/characters/skins/"
 const CIVILIAN_SKINS := ["survivorFemaleA", "survivorMaleB", "skaterFemaleA", "skaterMaleA"]
-const MODEL_HEIGHT := 3.76      # wysokość modelu w jego jednostkach
+const MODEL_HEIGHT := 3.76      # wysokość oryginalnego modelu w jego jednostkach
+
+## Proporcje „dorosłego” zamiast „chibi”: skala kości w jej własnym układzie (Y = wzdłuż kości).
+## Głowa mniejsza, nogi i ręce dłuższe, tułów i kończyny smuklejsze.
+const SHAPE := {
+	"Hips": Vector3(0.9, 1.0, 0.92),
+	"Spine": Vector3(0.88, 1.05, 0.9),
+	"Chest": Vector3(0.88, 1.05, 0.9),
+	"UpperChest": Vector3(0.9, 1.04, 0.9),
+	"Neck": Vector3(0.75, 0.95, 0.75),
+	"Head": Vector3(0.54, 0.54, 0.54),
+	"LeftShoulder": Vector3(0.9, 0.95, 0.9), "RightShoulder": Vector3(0.9, 0.95, 0.9),
+	"LeftArm": Vector3(0.8, 1.2, 0.8), "RightArm": Vector3(0.8, 1.2, 0.8),
+	"LeftForeArm": Vector3(0.8, 1.18, 0.8), "RightForeArm": Vector3(0.8, 1.18, 0.8),
+	"LeftHand": Vector3(0.78, 0.78, 0.78), "RightHand": Vector3(0.78, 0.78, 0.78),
+	"LeftUpLeg": Vector3(0.84, 1.4, 0.84), "RightUpLeg": Vector3(0.84, 1.4, 0.84),
+	"LeftLeg": Vector3(0.8, 1.42, 0.8), "RightLeg": Vector3(0.8, 1.42, 0.8),
+	"LeftFoot": Vector3(0.85, 0.85, 0.85), "RightFoot": Vector3(0.85, 0.85, 0.85),
+}
+## Kości, których skala przechodzi na dzieci (palce, czubek głowy, palce stóp).
+const SHAPE_INHERIT := ["Head", "LeftHand", "RightHand", "LeftFoot", "RightFoot"]
 
 static var _library: AnimationLibrary
 static var _skin_mats := {}
+static var _shaped := {}        # mesh, skin, rests, height, lift
 
 
 static func _get_library() -> AnimationLibrary:
@@ -41,16 +62,146 @@ static func _skin_material(skin_name: String) -> StandardMaterial3D:
 	return _skin_mats[skin_name]
 
 
+## Raz na grę przelicza model na ludzkie proporcje: nowe pozycje spoczynkowe kości,
+## przesunięte wierzchołki siatki (każdy według wag swoich kości) i nowe macierze wiązań skóry.
+## Animacje obracają tylko kości, więc działają bez zmian.
+static func _get_shaped(body: Node) -> Dictionary:
+	if not _shaped.is_empty():
+		return _shaped
+	var sk: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0]
+	var mi: MeshInstance3D = body.find_children("*", "MeshInstance3D", true, false)[0]
+	var n := sk.get_bone_count()
+	var eff: Array[Vector3] = []
+	var passdown: Array[Vector3] = []
+	var rests: Array[Transform3D] = []
+	var g_old: Array[Transform3D] = []
+	var g_new: Array[Transform3D] = []
+	for i in n:
+		var par := sk.get_bone_parent(i)
+		var bname := sk.get_bone_name(i)
+		var own: Vector3 = SHAPE.get(bname, Vector3.ONE)
+		var inh: Vector3 = passdown[par] if par >= 0 else Vector3.ONE
+		eff.append(inh * own)
+		passdown.append(inh * own if bname in SHAPE_INHERIT else inh)
+		var r := sk.get_bone_rest(i)
+		if par >= 0:
+			r.origin = eff[par] * r.origin
+		rests.append(r)
+		g_old.append(sk.get_bone_global_rest(i))
+		g_new.append(g_new[par] * r if par >= 0 else r)
+	var deform: Array[Transform3D] = []
+	for i in n:
+		deform.append(g_new[i] * Transform3D(Basis.from_scale(eff[i]), Vector3.ZERO) * g_old[i].affine_inverse())
+
+	var skin: Skin = mi.skin
+	var bind_bone: Array[int] = []
+	var m := Transform3D.IDENTITY
+	var have_m := false
+	for b in skin.get_bind_count():
+		var bi := sk.find_bone(skin.get_bind_name(b))
+		if bi < 0:
+			bi = skin.get_bind_bone(b)
+		bind_bone.append(bi)
+		if bi >= 0 and not have_m:
+			m = g_old[bi] * skin.get_bind_pose(b)
+			have_m = true
+	var mi_inv := m.affine_inverse()
+	var new_skin := Skin.new()
+	for b in skin.get_bind_count():
+		var bi := bind_bone[b]
+		var pose := g_new[bi].affine_inverse() * m if bi >= 0 else skin.get_bind_pose(b)
+		new_skin.add_named_bind(skin.get_bind_name(b), pose)
+
+	var to_body := Transform3D.IDENTITY
+	var node: Node = mi
+	while node != body and node != null:
+		to_body = (node as Node3D).transform * to_body
+		node = node.get_parent()
+	var old_min := INF
+	var new_min := INF
+	var new_max := -INF
+	var mesh := ArrayMesh.new()
+	for si in mi.mesh.get_surface_count():
+		var arr: Array = mi.mesh.surface_get_arrays(si)
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var tans: PackedFloat32Array = arr[Mesh.ARRAY_TANGENT]
+		var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var vc := verts.size()
+		var per := bones.size() / maxi(vc, 1)
+		for v in vc:
+			var acc := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
+			var wsum := 0.0
+			for k in per:
+				var w := weights[v * per + k]
+				if w <= 0.0:
+					continue
+				var bi := bind_bone[bones[v * per + k]]
+				if bi < 0:
+					continue
+				var d := deform[bi]
+				acc.basis.x += d.basis.x * w
+				acc.basis.y += d.basis.y * w
+				acc.basis.z += d.basis.z * w
+				acc.origin += d.origin * w
+				wsum += w
+			if wsum <= 0.0:
+				continue
+			acc.basis.x /= wsum
+			acc.basis.y /= wsum
+			acc.basis.z /= wsum
+			acc.origin /= wsum
+			var full := mi_inv * acc * m
+			old_min = minf(old_min, (to_body * verts[v]).y)
+			verts[v] = full * verts[v]
+			var p := (to_body * verts[v]).y
+			new_min = minf(new_min, p)
+			new_max = maxf(new_max, p)
+			var nb := full.basis.inverse().transposed()
+			if norms.size() == vc:
+				norms[v] = (nb * norms[v]).normalized()
+			if tans.size() == vc * 4:
+				var t := (full.basis * Vector3(tans[v * 4], tans[v * 4 + 1], tans[v * 4 + 2])).normalized()
+				tans[v * 4] = t.x
+				tans[v * 4 + 1] = t.y
+				tans[v * 4 + 2] = t.z
+		arr[Mesh.ARRAY_VERTEX] = verts
+		if norms.size() == vc:
+			arr[Mesh.ARRAY_NORMAL] = norms
+		if tans.size() == vc * 4:
+			arr[Mesh.ARRAY_TANGENT] = tans
+		var flags := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, flags)
+		mesh.surface_set_material(si, mi.mesh.surface_get_material(si))
+	_shaped = {"mesh": mesh, "skin": new_skin, "rests": rests,
+		"height": new_max - new_min, "lift": old_min - new_min}
+	return _shaped
+
+
+static func model_height() -> float:
+	return _shaped.get("height", MODEL_HEIGHT)
+
+
 ## Buduje postać (stopy na y=0, twarz w stronę +Z). Kolory są ignorowane – wygląd daje skóra
 ## (skin_name; pusta = losowa skóra cywila). Zwraca dane do animate().
 static func build(root: Node3D, _top: Color, _bottom: Color, _skin: Color, _hair: Color, height: float = 1.78, wide: float = 1.0, skin_name: String = "") -> Dictionary:
 	if skin_name == "":
 		skin_name = CIVILIAN_SKINS[randi() % CIVILIAN_SKINS.size()]
-	var s := height / MODEL_HEIGHT
 	var body: Node3D = (load(MODEL) as PackedScene).instantiate()
+	var shaped := _get_shaped(body)
+	var s := height / float(shaped["height"])
 	body.scale = Vector3(s * wide, s, s * wide)
+	body.position.y = float(shaped["lift"]) * s
 	root.add_child(body)
+	var sk: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0]
+	var rests: Array[Transform3D] = shaped["rests"]
+	for i in rests.size():
+		sk.set_bone_rest(i, rests[i])
+	sk.reset_bone_poses()
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		mi.mesh = shaped["mesh"]
+		mi.skin = shaped["skin"]
 		mi.material_override = _skin_material(skin_name)
 		mi.visibility_range_end = 80.0
 
