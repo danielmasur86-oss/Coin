@@ -26,12 +26,24 @@ var _lamp_t := 0.0
 var _rain_fx: CPUParticles3D
 var _lamps: Array[OmniLight3D] = []
 var _rng := RandomNumberGenerator.new()
+var post_mat: ShaderMaterial
 
 
 func _ready() -> void:
 	_rng.randomize()
 	_weather_t = _rng.randf_range(90.0, 160.0)
 	env = Environment.new()
+	# Filtr obrazu pod HUD-em (winieta, ziarno, split toning).
+	var pl := CanvasLayer.new()
+	pl.layer = -5
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	post_mat = ShaderMaterial.new()
+	post_mat.shader = preload("res://shaders/post.gdshader")
+	rect.material = post_mat
+	pl.add_child(rect)
+	add_child(pl)
 	sky_mat = ShaderMaterial.new()
 	sky_mat.shader = preload("res://shaders/sky.gdshader")
 	var sky := Sky.new()
@@ -212,6 +224,9 @@ func _apply(_first: bool) -> void:
 	env.fog_light_color = hor.lerp(Color(0.5, 0.52, 0.55) * lerpf(0.15, 1.0, dusk), r)
 	env.fog_density = 0.0022 + r * 0.0075 + Game.night * 0.001
 	env.glow_intensity = lerpf(0.7, 1.1, Game.night)
+	if post_mat:
+		post_mat.set_shader_parameter("night", Game.night)
+		post_mat.set_shader_parameter("warmth", 1.0 - smoothstep(10.0, 35.0, e) * 0.7)
 	env.glow_hdr_threshold = lerpf(1.0, 0.7, Game.night)
 
 	if main and main.city:

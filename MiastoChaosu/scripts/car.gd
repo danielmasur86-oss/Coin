@@ -276,6 +276,12 @@ func _build() -> void:
 	_mat.set_shader_parameter("paint", paint)
 	_mat.set_shader_parameter("paint_luma", model["paint_luma"])
 	_mat.set_shader_parameter("recolor", 1.0 if model["recolor"] and not is_police and not is_taxi else 0.0)
+	if model.get("proc", false):
+		_mat.set_shader_parameter("proc", 1.0)
+		_mat.set_shader_parameter("recolor", 1.0)
+		if is_police:
+			_mat.set_shader_parameter("paint", Color(0.06, 0.1, 0.32))
+			_mat.set_shader_parameter("paint2", Color(0.86, 0.88, 0.9))
 
 	_half_w = w / 2.0
 	_front = front
@@ -300,6 +306,18 @@ func _build() -> void:
 			lbl.position = Vector3(s * (w / 2.0 + 0.015), top * 0.42, -0.2)
 			lbl.rotation.y = s * PI / 2.0
 			add_child(lbl)
+
+	if is_taxi and model.get("proc", false):
+		for s in [-1.0, 1.0]:
+			var tl := Label3D.new()
+			tl.text = "TAXI"
+			tl.font_size = 48
+			tl.pixel_size = 0.004
+			tl.modulate = Color(0.1, 0.1, 0.1)
+			tl.outline_size = 0
+			tl.position = Vector3(0, top - 0.08, -0.075 + s * 0.13)
+			tl.rotation.y = 0.0 if s > 0.0 else PI
+			add_child(tl)
 
 	for wd: Dictionary in model["wheels"]:
 		var is_front: bool = wd["front"]
@@ -327,7 +345,8 @@ func _build() -> void:
 		var wmi := MeshInstance3D.new()
 		wmi.mesh = wd["mesh"]
 		wmi.transform = Transform3D(Basis.IDENTITY, Vector3(signf(p.x) * (wx - phys_x), 0, 0)) * (wd["xf"] as Transform3D)
-		wmi.material_override = _wheel_material()
+		if not wd.get("own_mat", false):
+			wmi.material_override = _wheel_material()
 		wh.add_child(wmi)
 		_wheels.append(wh)
 		if not is_front:

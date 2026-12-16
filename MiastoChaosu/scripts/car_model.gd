@@ -20,6 +20,9 @@ const TARGET := {
 	"police": Vector3(1.86, 1.62, 4.8),
 	"taxi": Vector3(1.84, 1.58, 4.6),
 }
+const CarGen := preload("res://scripts/car_gen.gd")
+## true = proceduralne, realistyczne nadwozia (car_gen.gd); false = modele Kenney.
+const PROCEDURAL := true
 const WHEEL_RADIUS := 0.38
 const GROUND_Y := -0.1
 
@@ -33,6 +36,9 @@ static func colormap() -> Texture2D:
 
 static func get_model(file: String) -> Dictionary:
 	if _cache.has(file):
+		return _cache[file]
+	if PROCEDURAL:
+		_cache[file] = CarGen.generate(file)
 		return _cache[file]
 	if _img == null:
 		_img = colormap().get_image()

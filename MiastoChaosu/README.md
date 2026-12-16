@@ -90,6 +90,14 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
 - **Różnorodni ludzie**: przechodnie mają różny wzrost (kobiety średnio niższe), cztery typy budowy ciała (przeciętna, szczupła, tęga, wysportowana), różny odcień skóry, kolor włosów i kolory ubrań (`shaders/character.gdshader` przekolorowuje tę samą teksturę).
 - Ograniczenia: elewacje są generowane z prostych brył (bez rzeźbionych detali), a postacie to nadal stylizowane modele z malowanymi twarzami.
 
+### Realistyczne auta i obraz (wersja 11)
+- **Proceduralne nadwozia** (`scripts/car_gen.gd`) zamiast zabawkowych modeli: bryła liczona z przekrojów wzdłuż auta (profil boczny maski, szyb, dachu i bagażnika, zaokrąglone narożniki, zwężająca się kabina, wycięte nadkola), z gładkim cieniowaniem. Do tego szyby z ciemną ramką i słupkami, zderzaki, grill, tablice rejestracyjne, klosze reflektorów i świateł tylnych, lusterka, klamki, szczeliny drzwi. Dziewięć typów sylwetki: sedan, hatchback, dwa SUV-y, van, dostawczak, sportowe coupé, radiowóz (z belką świetlną i białym pasem) i taksówka (z podświetlanym napisem).
+- **Felgi i opony**: opona z zaokrąglonym bokiem, felga aluminiowa z pięcioma ramionami (stalowa z ośmioma w vanach), ciemna tarcza za ramionami.
+- **Lakier** z dodatkową warstwą bezbarwną (ostre odbicia nieba), ciemniejszy, „brudniejszy” dół nadwozia; rozbijanie i zgniatanie działa jak wcześniej.
+- **Filtr obrazu** (`shaders/post.gdshader`): winieta, lekkie rozszczepienie kolorów przy brzegach, ciepłe światła i chłodne cienie (cieplej rano i wieczorem), drobne ziarno.
+- Ograniczenia: auta to wciąż uproszczone bryły bez wnętrza kabiny, a renderer przeglądarkowy (Compatibility) nie ma odbić w czasie rzeczywistym ani okluzji otoczenia – do poziomu dużych gier AAA tym sposobem się nie dojdzie.
+- Modele aut Kenney nadal są w projekcie (części przy rozbiciu, `PROCEDURAL := false` w `car_model.gd` przywraca stare auta).
+
 ## Licencje zasobów
 - Meble: [Kenney – Furniture Kit](https://kenney.nl/assets/furniture-kit), CC0 (`assets/interior/furniture/License-Kenney-FurnitureKit.txt`).
 - Produkty w sklepie, butelki, szklanki i jedzenie w barze: [Kenney – Food Kit](https://kenney.nl/assets/food-kit), CC0 (`assets/interior/food/License-Kenney-FoodKit.txt`).
@@ -118,7 +126,8 @@ scripts/game.gd        – stan gry (autoload): pieniądze, gwiazdki, mapowanie 
 scripts/main.gd        – scena główna: tworzenie świata, pościg, areszt, wsiadanie do aut
 scripts/city.gd        – generator miasta + graf ulic dla AI
 scripts/car.gd         – samochód: gracz / ruch uliczny / radiowóz
-scripts/car_model.gd   – wczytanie modelu auta (GLB), skala, podział na lakier/szyby/światła
+scripts/car_model.gd   – model auta: proceduralny (car_gen.gd) albo GLB Kenney, podział na lakier/szyby/światła
+scripts/car_gen.gd     – proceduralne nadwozia, felgi i opony
 scripts/humanoid.gd    – postać z kośćmi i animacją (piesi i gracz)
 scripts/building_gen.gd – generator kamienic i bloków
 scripts/street_details.gd – detale ulic (znaki, przystanki, rowery…)
@@ -132,6 +141,7 @@ shaders/building_model.gdshader – elewacje i okna budynków z modeli
 shaders/tree_leaves.gdshader – liście drzew (kolor, wiatr, deszcz, prześwitywanie)
 shaders/tree_bark.gdshader – kora drzew
 shaders/sky.gdshader – niebo z chmurami, słońcem i gwiazdami
+shaders/post.gdshader – filtr obrazu (winieta, ziarno, tonowanie kolorów)
 scripts/tree_gen.gd – generator drzew (pień, konary, korona)
 tools/gen_leaves.py – generator tekstur liści
 shaders/interior_floor.gdshader – podłogi wnętrz (płytki, deski, kamień)

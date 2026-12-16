@@ -43,4 +43,14 @@ func _run() -> void:
 	await get_tree().create_timer(0.3).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(args[0].replace(".png", "_close.png"))
+	# Każde auto z bliska, z przodu pod kątem 3/4 (na wysokości oczu).
+	for i in cars.size():
+		var c: Node3D = cars[i]
+		var f: Vector3 = c.global_transform.basis.z
+		var r: Vector3 = c.global_transform.basis.x
+		cam.global_position = c.global_position + f * 4.6 + r * 3.4 + Vector3(0, 1.1, 0)
+		cam.look_at(c.global_position + Vector3(0, 0.55, 0))
+		await get_tree().create_timer(0.2).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(args[0].replace(".png", "_%d.png" % i))
 	get_tree().quit()
