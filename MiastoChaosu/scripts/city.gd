@@ -13,6 +13,10 @@ const LIGHT_CYCLE := 24.0    # pełny cykl sygnalizacji (s)
 
 const BUILDING_SHADER := preload("res://shaders/building_model.gdshader")
 const LEAF_SHADER := preload("res://shaders/tree_leaves.gdshader")
+const BARK_SHADER := preload("res://shaders/tree_bark.gdshader")
+const TreeGen := preload("res://scripts/tree_gen.gd")
+const BROAD_VARIANTS := 6
+const CONIFER_VARIANTS := 2
 const Interiors := preload("res://scripts/interiors.gd")
 const BLD := "res://assets/buildings/"
 const TREES := "res://assets/trees/"
@@ -751,52 +755,57 @@ func _build_street_furniture() -> void:
 	_build_small_props(bins, hydrants)
 
 
-## Drzewa z modeli Kenney (Nature Kit): jeden MultiMesh na gatunek, korona
-## i pień z własnymi materiałami, kolor liści losowany dla każdego drzewa.
+## Drzewa proceduralne (tree_gen.gd): kilka odmian liściastych i iglastych, każda jako
+## dwa MultiMeshe (kora + korona); kolor liści i wielkość losowane dla każdego drzewa.
 func _build_trees(specs: Array) -> void:
 	var groups := {}
 	for sp in specs:
 		var p: Vector3 = sp[0]
 		var sc: float = sp[1]
 		var kind: String = sp[2] if sp.size() > 2 else STREET_TREES[rng.randi() % STREET_TREES.size()]
-		if not groups.has(kind):
-			groups[kind] = []
-		groups[kind].append([p, sc])
-		_add_collider_cylinder(0.25, 3.0, p + Vector3(0, 1.5, 0))
-	var bark := mat(Color(0.3, 0.22, 0.15), 0.95)
-	var leaves := ShaderMaterial.new()
-	leaves.shader = LEAF_SHADER
-	for kind in groups:
-		var md := model_mesh(TREES + kind + ".glb")
-		var src: Mesh = md["mesh"]
-		var ab: AABB = md["aabb"]
 		var conifer: bool = kind.contains("pine") or kind.contains("cone")
-		var mesh := ArrayMesh.new()
-		for si in src.get_surface_count():
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(si))
-			var mname := src.surface_get_material(si).resource_name if src.surface_get_material(si) else ""
-			mesh.surface_set_material(si, leaves if mname.contains("leaf") else bark)
-		var list: Array = groups[kind]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = mesh
-		mm.instance_count = list.size()
-		# Wysokość docelowa ok. 7-9 m (iglaste nieco wyższe).
-		var base_s := (8.0 if conifer else 7.5) / ab.size.y
+		var v := (BROAD_VARIANTS + rng.randi() % CONIFER_VARIANTS) if conifer else rng.randi() % BROAD_VARIANTS
+		if not groups.has(v):
+			groups[v] = []
+		groups[v].append([p, sc])
+		_add_collider_cylinder(0.25, 3.0, p + Vector3(0, 1.5, 0))
+	var bark := ShaderMaterial.new()
+	bark.shader = BARK_SHADER
+	var leaf_b := ShaderMaterial.new()
+	leaf_b.shader = LEAF_SHADER
+	leaf_b.set_shader_parameter("leaf_tex", load(TREES + "leaves_broad.png"))
+	var leaf_c := ShaderMaterial.new()
+	leaf_c.shader = LEAF_SHADER
+	leaf_c.set_shader_parameter("leaf_tex", load(TREES + "leaves_pine.png"))
+	for v in groups:
+		var conifer: bool = v >= BROAD_VARIANTS
+		var t: Dictionary = TreeGen.conifer(900 + v, 9.5) if conifer else TreeGen.broadleaf(300 + v * 17, 8.0)
+		var list: Array = groups[v]
+		var xs: Array[Transform3D] = []
+		var cols: Array[Color] = []
 		for i in list.size():
 			var p: Vector3 = list[i][0]
-			var s: float = base_s * list[i][1] * rng.randf_range(0.9, 1.1)
-			var bs := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.1), s))
-			mm.set_instance_transform(i, Transform3D(bs, p))
-			var g := rng.randf_range(-0.04, 0.06)
-			var col := Color(0.3 + g, 0.47 + g, 0.17 + g * 0.5)
+			var s: float = list[i][1] * rng.randf_range(0.85, 1.1)
+			xs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.1), s)), p))
+			var g := rng.randf_range(-0.06, 0.06)
+			var col := Color(0.5 + g + rng.randf_range(-0.04, 0.08), 0.5 + g, 0.45 + g * 0.5)
 			if conifer:
-				col = Color(0.2 + g * 0.5, 0.36 + g, 0.2)
-			mm.set_instance_color(i, col.srgb_to_linear())
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		add_child(mmi)
+				col = Color(0.45 + g * 0.5, 0.5 + g, 0.47)
+			cols.append(col)
+		for part in ["bark", "leaves"]:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = part == "leaves"
+			mm.mesh = t[part]
+			mm.instance_count = xs.size()
+			for i in xs.size():
+				mm.set_instance_transform(i, xs[i])
+				if part == "leaves":
+					mm.set_instance_color(i, cols[i])
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.material_override = bark if part == "bark" else (leaf_c if conifer else leaf_b)
+			add_child(mmi)
 
 
 func _build_benches(xf: Array[Transform3D]) -> void:

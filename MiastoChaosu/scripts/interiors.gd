@@ -295,8 +295,7 @@ func _process(delta: float) -> void:
 	_win_t -= delta
 	if _win_t <= 0.0:
 		_win_t = 0.5
-		var sky = main.atmosphere.sky_mat
-		var c: Color = sky.sky_horizon_color.lerp(sky.sky_top_color, 0.35)
+		var c: Color = main.atmosphere.sky_hor.lerp(main.atmosphere.sky_top, 0.35)
 		_win_mat.emission = c
 		_win_mat.emission_energy_multiplier = lerpf(1.3, 0.6, Game.night)
 	if outside and main.player.global_position.y < _roof_y - 3.0:

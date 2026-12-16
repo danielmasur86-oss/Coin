@@ -10,7 +10,11 @@ const START_HOUR := 16.5
 
 var main
 var env: Environment
-var sky_mat: ProceduralSkyMaterial
+var sky_mat: ShaderMaterial
+var sky_top := Color(0.22, 0.42, 0.78)
+var sky_hor := Color(0.66, 0.76, 0.88)
+var _cloud_off := Vector2.ZERO
+var _cover := 0.4
 var sun: DirectionalLight3D
 var moon: DirectionalLight3D
 
@@ -28,18 +32,17 @@ func _ready() -> void:
 	_rng.randomize()
 	_weather_t = _rng.randf_range(90.0, 160.0)
 	env = Environment.new()
-	sky_mat = ProceduralSkyMaterial.new()
-	sky_mat.sun_angle_max = 30.0
-	sky_mat.sun_curve = 0.12
-	sky_mat.sky_curve = 0.12
+	sky_mat = ShaderMaterial.new()
+	sky_mat.shader = preload("res://shaders/sky.gdshader")
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_color = Color(0.62, 0.58, 0.56)
 	env.ambient_light_sky_contribution = 0.35
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.05
 	env.tonemap_white = 6.0
 	env.glow_enabled = true
@@ -49,8 +52,8 @@ func _ready() -> void:
 	env.fog_sun_scatter = 0.35
 	env.fog_aerial_perspective = 0.6
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.08
-	env.adjustment_contrast = 1.05
+	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.08
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -130,6 +133,8 @@ func _process(delta: float) -> void:
 		_rain_fx.global_position = Vector3(cp.x, cp.y + 13.0, cp.z) + cam.global_basis.z * -8.0
 	_rain_fx.emitting = Game.rain > 0.15 and not _indoors()
 
+	# Chmury płyną z wiatrem.
+	_cloud_off += Vector2(0.004, 0.0015) * delta * (1.0 + Game.rain)
 	_sky_t -= delta
 	if _sky_t <= 0.0:
 		_sky_t = 0.25
@@ -169,17 +174,28 @@ func _apply(_first: bool) -> void:
 	var grey := Color(0.42, 0.44, 0.47) * lerpf(0.12, 1.0, dusk)
 	top = top.lerp(grey * 0.9, r * 0.85)
 	hor = hor.lerp(grey, r * 0.85)
-	sky_mat.sky_top_color = top
-	sky_mat.sky_horizon_color = hor
-	sky_mat.ground_horizon_color = hor.darkened(0.25)
-	sky_mat.ground_bottom_color = Color(0.1, 0.09, 0.085) * lerpf(0.2, 1.0, dusk)
-	sky_mat.sun_angle_max = 30.0 * (1.0 - r * 0.8)
+	sky_top = top
+	sky_hor = hor
+	# Zachmurzenie zmienia się w ciągu dnia; przy deszczu niebo jest zaciągnięte.
+	_cover = clampf(0.42 + 0.2 * sin(hour * 0.7 + 1.3) + r * 0.6, 0.15, 0.97)
+	var lit := Color(1.0, 0.98, 0.95).lerp(Color(1.0, 0.62, 0.42), (1.0 - day) * dusk).lerp(Color(0.65, 0.66, 0.68), r * 0.8)
+	lit = lit * lerpf(0.07, 1.0, dusk)
+	var shade := Color(0.5, 0.55, 0.64).lerp(Color(0.42, 0.3, 0.38), (1.0 - day) * dusk).lerp(Color(0.38, 0.4, 0.43), r) * lerpf(0.05, 0.85, dusk)
+	sky_mat.set_shader_parameter("top_color", top)
+	sky_mat.set_shader_parameter("horizon_color", hor)
+	sky_mat.set_shader_parameter("ground_color", hor.darkened(0.6))
+	sky_mat.set_shader_parameter("cloud_lit", lit)
+	sky_mat.set_shader_parameter("cloud_shade", shade)
+	sky_mat.set_shader_parameter("coverage", _cover)
+	sky_mat.set_shader_parameter("stars", smoothstep(0.75, 1.0, Game.night) * (1.0 - r))
+	sky_mat.set_shader_parameter("cloud_offset", _cloud_off)
+	sky_mat.set_shader_parameter("sun_disc", 1.0 - r)
 
 	var az := (hour - 12.0) / 12.0 * 160.0
 	sun.rotation_degrees = Vector3(-maxf(e, -5.0), -50.0 + az, 0.0)
 	var sun_col := Color(1.0, 0.62, 0.38).lerp(Color(1.0, 0.86, 0.7), smoothstep(3.0, 20.0, e)).lerp(Color(1.0, 0.97, 0.92), day)
 	sun.light_color = sun_col
-	sun.light_energy = smoothstep(-3.0, 8.0, e) * lerpf(1.1, 1.6, day) * (1.0 - r * 0.7)
+	sun.light_energy = smoothstep(-3.0, 8.0, e) * lerpf(1.1, 1.6, day) * (1.0 - r * 0.7) * (1.0 - smoothstep(0.6, 0.95, _cover) * 0.45)
 	sun.visible = sun.light_energy > 0.01
 	moon.rotation_degrees = Vector3(-40.0, 120.0 + az * 0.5, 0.0)
 	moon.light_energy = Game.night * 0.32 * (1.0 - r * 0.5)
@@ -191,7 +207,7 @@ func _apply(_first: bool) -> void:
 		sun.visible = false
 		moon.visible = false
 		env.ambient_light_energy = lerpf(0.25, 0.35, dusk)
-	env.tonemap_exposure = lerpf(1.05, 1.45, Game.night)
+	env.tonemap_exposure = lerpf(1.2, 1.5, Game.night)
 	env.ambient_light_color = Color(0.62, 0.58, 0.56).lerp(Color(0.35, 0.42, 0.6), Game.night)
 	env.fog_light_color = hor.lerp(Color(0.5, 0.52, 0.55) * lerpf(0.15, 1.0, dusk), r)
 	env.fog_density = 0.0022 + r * 0.0075 + Game.night * 0.001
@@ -201,7 +217,7 @@ func _apply(_first: bool) -> void:
 	if main and main.city:
 		main.city.lamp_mat.emission_energy_multiplier = lerpf(0.4, 6.0, Game.night)
 		if main.city.door_mat:
-			main.city.door_mat.emission_energy_multiplier = lerpf(0.15, 1.6, Game.night)
+			main.city.door_mat.emission_energy_multiplier = lerpf(0.15, 0.7, Game.night)
 
 
 func _update_lamps(cp: Vector3) -> void:

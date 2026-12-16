@@ -42,7 +42,7 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
 ### Budynki i drzewa z modeli (wersja 5)
 - Kamienice, biurowce i wieżowce to modele GLB z Kenney City Kit Commercial (13 rodzajów). Każdy jest skalowany do swojej działki, odwrócony frontem (drzwiami) do ulicy, a w centrum miasta stoją wyższe budynki.
 - Shader `building_model.gdshader` bierze kolory z palety modelu, ale na jasne ściany nakłada zdjęciową fakturę tynku, cegły albo betonu w kolorze danej kamienicy. Szyby są ciemne i odbijają niebo, a nocą część okien świeci. Po deszczu ściany i dachy ciemnieją.
-- Drzewa (liściaste przy ulicach, a w parkach także iglaste) to modele z Kenney Nature Kit. Każdy gatunek rysuje jeden MultiMesh. Każde drzewo ma trochę inny kolor liści, a korony kołyszą się na wietrze, mocniej w deszczu.
+- Drzewa (liściaste przy ulicach, a w parkach także iglaste) były w tej wersji modelami z Kenney Nature Kit; od wersji 8 są proceduralne (patrz niżej).
 - Ograniczenie: to modele w stylu low-poly, a nie fotogrametria. Wyglądają spójnie z autami i postaciami Kenney, ale nie jak skan prawdziwego miasta.
 
 ### Wnętrza budynków (wersja 6)
@@ -64,11 +64,18 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
   - **Dach** to prawdziwy dach tego budynku nad ulicą: drewniany taras, szklana balustrada z lampkami, leżaki i nadbudówka z windami. Widać z niego całe miasto, a pogoda i pora dnia działają jak na ulicy. Policja nadal czeka na dole przy drzwiach.
 - Z górnych pięter wraca się tylko windą.
 
+### Realistyczny wygląd (wersja 8)
+- **Niebo z chmurami**: kłębiaste chmury płyną z wiatrem i są oświetlone od strony słońca (o zachodzie różowo-pomarańczowe). Widać tarczę słońca z poświatą, a nocą gwiazdy. Zachmurzenie zmienia się w ciągu dnia, a przy deszczu niebo się zaciąga i słońce przygasa.
+- **Prawdziwe drzewa zamiast brył low-poly**: każde drzewo ma pień, rozgałęzione konary z korą i koronę z setek liści (osiem odmian, w tym świerki w parkach). Korony cieniują się jak bryła, prześwitują pod słońce, liście drżą na wietrze, a drzewa rzucają ażurowy cień. Tekstury liści są generowane skryptem `tools/gen_leaves.py`.
+- **Okna z pokojami w środku**: za szybami widać głębię pomieszczeń (ściany, podłogi, sufity, meble, rolety), a szyby odbijają niebo. Nocą świecą wybrane pokoje.
+- **Filmowe tony obrazu** (AgX): mniej przepalonych bieli i bardziej „fotograficzne” kolory.
+- Czego się nie da tutaj zrobić: postacie, auta i bryły budynków to nadal modele Kenney (prostsze, „zabawkowe” kształty). Fotorealistycznych darmowych modeli z odpowiednią licencją nie da się stąd pobrać, a wersja przeglądarkowa działa w trybie zgodności Godota (bez SSAO i odbić w czasie rzeczywistym).
+
 ## Licencje zasobów
 - Meble: [Kenney – Furniture Kit](https://kenney.nl/assets/furniture-kit), CC0 (`assets/interior/furniture/License-Kenney-FurnitureKit.txt`).
 - Produkty w sklepie, butelki, szklanki i jedzenie w barze: [Kenney – Food Kit](https://kenney.nl/assets/food-kit), CC0 (`assets/interior/food/License-Kenney-FoodKit.txt`).
 - Budynki: [Kenney – City Kit (Commercial)](https://kenney.nl/assets/city-kit-commercial), CC0 (`assets/buildings/License-Kenney-CityKitCommercial.txt`).
-- Drzewa: [Kenney – Nature Kit](https://kenney.nl/assets/nature-kit), CC0 (`assets/trees/License-Kenney-NatureKit.txt`).
+- Drzewa: proceduralne (`scripts/tree_gen.gd`), tekstury liści wygenerowane własnym skryptem (`tools/gen_leaves.py`).
 - Auta i części: [Kenney – Car Kit](https://kenney.nl/assets/car-kit), CC0 (`assets/vehicles/License-Kenney-CarKit.txt`).
 - Postacie i animacje: [Kenney – Animated Characters](https://kenney.nl/assets/animated-characters-1) (autor Kay Lousberg), CC0 (`assets/characters/License-Kenney-AnimatedCharacters.txt`).
 - Tekstury: [ambientCG](https://ambientcg.com), CC0 1.0, w wersji przygotowanej przez repozytorium `itz019/tls-textures` (`assets/textures/SOURCE-ambientCG.md`).
@@ -101,7 +108,11 @@ scripts/mission.gd     – misje kurierskie
 scripts/coin.gd        – monety
 scripts/hud.gd, ui/    – interfejs, minimapa, gwiazdki, sterowanie dotykowe
 shaders/building_model.gdshader – elewacje i okna budynków z modeli
-shaders/tree_leaves.gdshader – liście drzew (kolor, wiatr, deszcz)
+shaders/tree_leaves.gdshader – liście drzew (kolor, wiatr, deszcz, prześwitywanie)
+shaders/tree_bark.gdshader – kora drzew
+shaders/sky.gdshader – niebo z chmurami, słońcem i gwiazdami
+scripts/tree_gen.gd – generator drzew (pień, konary, korona)
+tools/gen_leaves.py – generator tekstur liści
 shaders/interior_floor.gdshader – podłogi wnętrz (płytki, deski, kamień)
 scripts/interiors.gd – wnętrza budynków (6 rodzajów + piętra i dach), windy, wejście/wyjście, akcje
 tests/                 – automatyczny test rozgrywki i zrzuty ekranu

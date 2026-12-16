@@ -31,4 +31,6 @@ func _run() -> void:
 	await _shot(cam, c + Vector3(60, 70, 90), c + Vector3(0, 0, 0), args[0].replace(".png", "_aerial.png"))
 	var pk: Vector3 = main.city.block_center(Vector2i(2, 2))
 	await _shot(cam, pk + Vector3(-26, 5, 26), pk, args[0].replace(".png", "_park.png"))
+	await _shot(cam, c + Vector3(-3, 1.8, 22), c + Vector3(12, 5, 12), args[0].replace(".png", "_facade.png"))
+	await _shot(cam, c + Vector3(-5, 2.0, 40), c + Vector3(-14, 6, 30), args[0].replace(".png", "_facade2.png"))
 	get_tree().quit()
