@@ -13,6 +13,7 @@ const LIGHT_CYCLE := 24.0    # pełny cykl sygnalizacji (s)
 
 const BUILDING_SHADER := preload("res://shaders/building_model.gdshader")
 const LEAF_SHADER := preload("res://shaders/tree_leaves.gdshader")
+const Interiors := preload("res://scripts/interiors.gd")
 const BLD := "res://assets/buildings/"
 const TREES := "res://assets/trees/"
 # Modele Kenney: niskie kamienice, średnie biurowce, wieżowce.
@@ -435,14 +436,15 @@ func _building(pos: Vector3, fp: Vector2, face: Vector3, tower: bool) -> void:
 	# Część budynków ma wejście: drzwi, szyld i znacznik na chodniku.
 	var kind := -1
 	var roll := rng.randf()
+	# 0 sklep, 1 mieszkania, 2 biurowiec, 3 bar, 4 siłownia, 5 hotel (patrz interiors.gd).
 	if tower:
-		kind = 2 if roll < 0.75 else -1
+		kind = 2 if roll < 0.45 else (5 if roll < 0.8 else -1)
 	elif name in LOW_MODELS:
-		kind = 0 if roll < 0.3 else (1 if roll < 0.55 else -1)
+		kind = 0 if roll < 0.25 else (1 if roll < 0.45 else (3 if roll < 0.6 else (4 if roll < 0.7 else -1)))
 	else:
-		kind = 1 if roll < 0.3 else (2 if roll < 0.5 else (0 if roll < 0.6 else -1))
+		kind = 1 if roll < 0.22 else (2 if roll < 0.32 else (5 if roll < 0.46 else (0 if roll < 0.54 else (3 if roll < 0.62 else (4 if roll < 0.69 else -1)))))
 	if kind >= 0:
-		_add_door(p + face * d / 2.0, face, kind)
+		_add_door(p + face * d / 2.0, face, kind, p + Vector3(0, CURB + h, 0), Vector2(w, d))
 	if tower:
 		# Lampa ostrzegawcza dla samolotów na dachu wieżowca.
 		var blink := SphereMesh.new()
@@ -451,9 +453,10 @@ func _building(pos: Vector3, fp: Vector2, face: Vector3, tower: bool) -> void:
 		_add_mesh(blink, p + Vector3(0, CURB + h + 0.4, 0), mat(Color.RED, 0.5, Color.RED, 4.0))
 
 
-func _add_door(fc: Vector3, face: Vector3, kind: int) -> void:
-	const SIGNS := ["SKLEP 24h", "MIESZKANIA", "BIURO"]
-	const COLS := [Color(0.35, 1.0, 0.45), Color(1.0, 0.75, 0.35), Color(0.6, 0.85, 1.0)]
+## `roof` = środek dachu (góra pudła kolizji), `roof_size` = (długość pierzei, głębokość).
+func _add_door(fc: Vector3, face: Vector3, kind: int, roof: Vector3, roof_size: Vector2) -> void:
+	var SIGNS: Array = Interiors.SIGNS
+	var COLS: Array = Interiors.COLORS
 	if door_mat == null:
 		door_mat = StandardMaterial3D.new()
 		door_mat.albedo_color = Color(0.08, 0.1, 0.12)
@@ -482,18 +485,18 @@ func _add_door(fc: Vector3, face: Vector3, kind: int) -> void:
 	sign.position = base + face * 0.3 + Vector3(0, 3.15, 0)
 	sign.rotation.y = yaw
 	add_child(sign)
-	doors.append({"pos": base + face * 1.4, "face": face, "kind": kind, "id": doors.size()})
+	doors.append({"pos": base + face * 1.4, "face": face, "kind": kind, "id": doors.size(), "roof": roof, "roof_size": roof_size})
 
 
 ## Świecące koła przy wejściach (jeden MultiMesh na rodzaj budynku).
 func _build_door_markers() -> void:
-	const COLS := [Color(0.35, 1.0, 0.45), Color(1.0, 0.75, 0.35), Color(0.6, 0.85, 1.0)]
+	var COLS: Array = Interiors.COLORS
 	var disc := CylinderMesh.new()
 	disc.top_radius = 0.75
 	disc.bottom_radius = 0.75
 	disc.height = 0.03
 	disc.radial_segments = 24
-	for k in 3:
+	for k in Interiors.DOOR_KINDS:
 		var xs: Array[Transform3D] = []
 		for d in doors:
 			if d.kind == k:

@@ -108,7 +108,7 @@ func _fill() -> void:
 		return
 	var dt := 1.0 / RATE
 	# We wnętrzu szum miasta i deszczu są stłumione.
-	var muf := 0.3 if (main and main.indoors) else 1.0
+	var muf := 0.3 if (main and main.indoors and not main.interiors.outside) else 1.0
 	var frames := PackedVector2Array()
 	frames.resize(n)
 	for i in n:

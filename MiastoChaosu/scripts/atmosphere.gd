@@ -140,8 +140,9 @@ func _process(delta: float) -> void:
 		_update_lamps(cam.global_position)
 
 
+## W zamkniętym wnętrzu (na dachu budynku gracz jest „w środku”, ale pod gołym niebem).
 func _indoors() -> bool:
-	return main != null and main.indoors
+	return main != null and main.indoors and not main.interiors.outside
 
 
 ## Natychmiastowe przeliczenie oświetlenia (np. po wejściu do budynku).

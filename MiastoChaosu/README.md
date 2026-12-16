@@ -53,9 +53,20 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
 - W środku policja cię nie widzi, więc gwiazdki powoli znikają, ale radiowozy czekają pod drzwiami, którymi wszedłeś. Deszcz i szum ulicy są stłumione, okna pokazują niebo o danej porze, a światło dają lampy sufitowe.
 - Jak to działa: trzy wnętrza leżą pod miastem i są widoczne tylko wtedy, gdy ktoś jest w środku. Wszystkie wejścia jednego rodzaju prowadzą do tego samego wnętrza, tak jak w wielu grach z otwartym miastem. Wnętrza nie są wycięte w bryle budynku, więc przez okna z ulicy nie da się zajrzeć do środka.
 
+### Więcej wnętrz i windy (wersja 7)
+- Trzy nowe rodzaje budynków z wejściem, każdy z własnym szyldem i kolorem na minimapie (razem ok. 70 wejść):
+  - **Bar „Pod Neonem”**: lada z barmanem i regałami butelek, stoliki z jedzeniem, stół bilardowy, automaty do gry, szafa grająca, neon. Możesz zamówić piwo ($5), zagrać na automacie ($5, czasem jackpot $100) albo w bilard o $20 (wygrana $40).
+  - **Siłownia „Żelazo”**: bieżnie, ławki ze sztangą, hantle pod lustrem, worek treningowy. **Trening na bieżni** ($10, mija godzina) na stałe przyspiesza bieg postaci o 5%, maksymalnie do +30%.
+  - **Hotel Centralny**: marmurowy hol z kolumnami, żyrandolem, czerwonym chodnikiem i recepcją.
+- **Działające windy** w biurowcach i hotelach. Podejdź do drzwi windy i naciśnij **F**: drzwi się rozsuwają, ekran gaśnie i wysiadasz na innym piętrze. Nad drzwiami świeci numer piętra; liczba pięter zależy od wysokości budynku.
+  - **Biurowiec**: parter (hol), **piętro open space** (rzędy biurek z komputerami, przeszklona sala konferencyjna, gabinet prezesa z **sejfem**: +$400–750 i 3 gwiazdki) oraz dach.
+  - **Hotel**: parter (hol), **apartament** (sypialnia, salon z widokiem, łazienka z wanną, telewizor; w łóżku można przespać pościg) oraz dach.
+  - **Dach** to prawdziwy dach tego budynku nad ulicą: drewniany taras, szklana balustrada z lampkami, leżaki i nadbudówka z windami. Widać z niego całe miasto, a pogoda i pora dnia działają jak na ulicy. Policja nadal czeka na dole przy drzwiach.
+- Z górnych pięter wraca się tylko windą.
+
 ## Licencje zasobów
 - Meble: [Kenney – Furniture Kit](https://kenney.nl/assets/furniture-kit), CC0 (`assets/interior/furniture/License-Kenney-FurnitureKit.txt`).
-- Produkty w sklepie: [Kenney – Food Kit](https://kenney.nl/assets/food-kit), CC0 (`assets/interior/food/License-Kenney-FoodKit.txt`).
+- Produkty w sklepie, butelki, szklanki i jedzenie w barze: [Kenney – Food Kit](https://kenney.nl/assets/food-kit), CC0 (`assets/interior/food/License-Kenney-FoodKit.txt`).
 - Budynki: [Kenney – City Kit (Commercial)](https://kenney.nl/assets/city-kit-commercial), CC0 (`assets/buildings/License-Kenney-CityKitCommercial.txt`).
 - Drzewa: [Kenney – Nature Kit](https://kenney.nl/assets/nature-kit), CC0 (`assets/trees/License-Kenney-NatureKit.txt`).
 - Auta i części: [Kenney – Car Kit](https://kenney.nl/assets/car-kit), CC0 (`assets/vehicles/License-Kenney-CarKit.txt`).
@@ -92,7 +103,7 @@ scripts/hud.gd, ui/    – interfejs, minimapa, gwiazdki, sterowanie dotykowe
 shaders/building_model.gdshader – elewacje i okna budynków z modeli
 shaders/tree_leaves.gdshader – liście drzew (kolor, wiatr, deszcz)
 shaders/interior_floor.gdshader – podłogi wnętrz (płytki, deski, kamień)
-scripts/interiors.gd – wnętrza budynków, wejście/wyjście, napad, sen
+scripts/interiors.gd – wnętrza budynków (6 rodzajów + piętra i dach), windy, wejście/wyjście, akcje
 tests/                 – automatyczny test rozgrywki i zrzuty ekranu
 web/                   – eksport wersji przeglądarkowej
 ```

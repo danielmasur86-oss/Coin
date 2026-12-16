@@ -13,6 +13,7 @@ var main
 var model: Node3D
 var _joints := {}
 var _anim_t := 0.0
+var fitness := 0.0             # premia do biegu z siłowni (0..0.3)
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 
@@ -68,7 +69,7 @@ func _physics_process(delta: float) -> void:
 	if dir.length() > 1.0:
 		dir = dir.normalized()
 	var running: bool = Input.is_action_pressed("sprint") or (main and main.touch_sprint)
-	var spd := RUN if running else WALK
+	var spd := RUN * (1.0 + fitness) if running else WALK
 	var accel := 30.0 if is_on_floor() else 8.0
 	velocity.x = move_toward(velocity.x, dir.x * spd, accel * delta)
 	velocity.z = move_toward(velocity.z, dir.z * spd, accel * delta)
