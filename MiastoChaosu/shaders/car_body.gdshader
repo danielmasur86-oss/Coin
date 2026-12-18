@@ -15,6 +15,7 @@ uniform float recolor = 1.0;
 uniform float proc = 0.0;
 uniform float head_on = 1.0;     // 0 = rozbite
 uniform float tail_on = 1.0;
+uniform float burnt = 0.0;      // spalony wrak (tryb zombie)
 uniform float brake = 0.0;
 uniform float siren_r = 0.0;
 uniform float siren_b = 0.0;
@@ -94,4 +95,15 @@ void fragment() {
 	e += sred * vec3(1.0, 0.08, 0.06) * siren_r;
 	e += sblue * vec3(0.15, 0.3, 1.0) * siren_b;
 	EMISSION = e;
+	if (burnt > 0.0) {
+		// Spalony wrak: sadza, rdza, wybite szyby.
+		vec3 w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float n = fract(sin(dot(floor(w.xz * 7.0 + w.y * 5.0), vec2(12.9, 78.2))) * 43758.5);
+		vec3 soot = mix(vec3(0.03, 0.028, 0.026), vec3(0.22, 0.1, 0.05), n * 0.6);
+		ALBEDO = mix(ALBEDO, soot, burnt * 0.9);
+		ROUGHNESS = mix(ROUGHNESS, 0.95, burnt);
+		METALLIC = mix(METALLIC, 0.2, burnt);
+		CLEARCOAT = 0.0;
+		EMISSION *= 1.0 - burnt;
+	}
 }

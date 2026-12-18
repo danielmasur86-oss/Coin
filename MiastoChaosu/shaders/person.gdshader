@@ -20,9 +20,12 @@ uniform float bald = 9.0;        // łysina na czubku (mniejsze = większa)
 uniform float stripes = 0.0;     // paski na koszulce
 uniform float lipstick = 0.0;
 uniform float age = 0.0;         // 0..1: zmarszczki i bledsze usta
+uniform float zombie = 0.0;      // 0..1: sina skóra, krew, brud, podarte ubranie
+uniform float blood_seed = 0.0;  // przesunięcie plam krwi
 
 varying vec3 lp;
 
+vec3 blood_col(float wet) { return mix(vec3(0.16, 0.012, 0.01), vec3(0.36, 0.02, 0.02), wet); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
 	vec2 i = floor(p);
@@ -53,6 +56,18 @@ void fragment() {
 			c = mix(c, min(hair * 0.9, skin * 0.45), brow * 0.65);
 			rough = mix(0.5, 0.3, COLOR.r);
 			spec = 0.32;
+			if (zombie > 0.0) {
+				// Sina, ziemista skóra, ciemne oczodoły, żyły i zaschnięta krew.
+				float l = dot(c, vec3(0.3, 0.55, 0.15));
+				vec3 dead = vec3(0.5, 0.55, 0.45) * (0.55 + 0.6 * l) * (0.85 + 0.25 * vnoise(UV * 60.0 + blood_seed));
+				c = mix(c, dead, 0.75 * zombie);
+				c *= 1.0 - 0.55 * zombie * COLOR.g;
+				float vein = smoothstep(0.47, 0.5, vnoise(UV * 300.0)) * smoothstep(0.53, 0.5, vnoise(UV * 300.0));
+				c = mix(c, vec3(0.2, 0.22, 0.3), vein * 0.4 * zombie);
+				float b = smoothstep(0.6, 0.72, vnoise(UV * 35.0 + blood_seed) * 0.7 + COLOR.r * 0.6);
+				c = mix(c, blood_col(vnoise(UV * 200.0)), b * zombie);
+				rough = mix(rough, 0.25, b * zombie);
+			}
 		} else if (region < 0.75) {
 			// Oko: kierunek od środka gałki w COLOR.rgb (przód = +z).
 			vec3 d = COLOR.rgb * 2.0 - 1.0;
@@ -60,7 +75,8 @@ void fragment() {
 			c = vec3(0.86, 0.83, 0.79);
 			float iris = smoothstep(0.84, 0.865, f);
 			float ring = smoothstep(0.9, 0.95, f);
-			vec3 ic = eye_col * (0.6 + 0.6 * ring);
+			vec3 ic = mix(eye_col, vec3(0.75, 0.72, 0.6), zombie) * (0.6 + 0.6 * ring);
+			c = mix(c, vec3(0.7, 0.62, 0.4), 0.6 * zombie);
 			c = mix(c, ic, iris);
 			c = mix(c, vec3(0.01), smoothstep(0.965, 0.972, f));
 			rough = 0.05;
@@ -95,6 +111,15 @@ void fragment() {
 		}
 		if (stripes > 0.5 && (code == 0 || code == 1) && !(code == 0 && p < waist)) {
 			c *= 0.75 + 0.25 * step(0.5, fract(lp.z * 900.0));
+		}
+		if (zombie > 0.0) {
+			// Brud, rozdarcia (ciemne) i plamy krwi.
+			vec2 q = vec2(lp.x + lp.y, lp.z) * 260.0 + blood_seed;
+			c *= 1.0 - 0.35 * zombie * vnoise(q * 0.5);
+			float tear = smoothstep(0.7, 0.74, vnoise(q * 1.3));
+			c = mix(c, vec3(0.03), tear * zombie);
+			float b = smoothstep(0.55, 0.68, vnoise(q * 0.8 + 7.0));
+			c = mix(c, blood_col(vnoise(q * 4.0)), b * zombie * 0.9);
 		}
 		// Tkanina: drobna faktura.
 		c *= 0.92 + 0.08 * vnoise(vec2(lp.x, lp.z) * 4000.0);

@@ -53,6 +53,27 @@ func set_active(on: bool) -> void:
 	velocity = Vector3.ZERO
 
 
+## Wchodzenie na krawężniki i niskie stopnie (do 0,35 m) bez skakania.
+const STEP_H := 0.35
+func _step_up(dir: Vector3, delta: float) -> void:
+	if dir.length() < 0.1 or velocity.y > 0.5:
+		return
+	var fwd := Vector3(dir.x, 0, dir.z).normalized() * maxf(0.12, Vector2(velocity.x, velocity.z).length() * delta * 2.0)
+	if not test_move(global_transform, fwd):
+		return
+	var up := global_transform.translated(Vector3(0, STEP_H, 0))
+	if test_move(global_transform, Vector3(0, STEP_H, 0)) or test_move(up, fwd):
+		return
+	# Gdzie jest podłoże po drugiej stronie stopnia?
+	var col := KinematicCollision3D.new()
+	var moved := up.translated(fwd)
+	if test_move(moved, Vector3(0, -STEP_H, 0), col):
+		var rise := STEP_H - col.get_travel().length()
+		if rise > 0.02 and col.get_normal().y > 0.7:
+			global_position.y += rise + 0.01
+			velocity.y = maxf(velocity.y, 0.0)
+
+
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
@@ -73,12 +94,30 @@ func _physics_process(delta: float) -> void:
 	var accel := 30.0 if is_on_floor() else 8.0
 	velocity.x = move_toward(velocity.x, dir.x * spd, accel * delta)
 	velocity.z = move_toward(velocity.z, dir.z * spd, accel * delta)
+	_step_up(dir, delta)
 	move_and_slide()
 
 	var hv := Vector2(velocity.x, velocity.z).length()
 	if hv > 0.3:
-		model.rotation.y = lerp_angle(model.rotation.y, atan2(velocity.x, velocity.z), 12.0 * delta)
+		if not (main and main.zmode and main.zmode.aiming()):
+			model.rotation.y = lerp_angle(model.rotation.y, atan2(velocity.x, velocity.z), 12.0 * delta)
 	_anim_t += delta * hv * 2.4
 	Humanoid.animate(_joints, _anim_t, clampf(hv / RUN, 0.0, 1.0) if is_on_floor() else 0.4)
 	if global_position.y < -10.0 and main and not main.indoors:
 		main.respawn_player()
+
+
+func arms_pose() -> Node:
+	return _joints.get("arms")
+
+
+## Pozycja i orientacja prawej dłoni w świecie (do trzymania broni).
+func hand_transform() -> Transform3D:
+	var body: Node3D = _joints["body"]
+	var sk: Skeleton3D = _joints.get("skel")
+	if sk == null:
+		sk = body.find_children("*", "Skeleton3D", true, false)[0]
+		_joints["skel"] = sk
+		_joints["hand"] = sk.find_bone("RightHand")
+	var g := sk.global_transform * sk.get_bone_global_pose(_joints["hand"])
+	return Transform3D(g.basis.orthonormalized(), g.origin)

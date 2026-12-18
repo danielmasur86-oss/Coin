@@ -30,6 +30,15 @@ var _amb_lp2 := 0.0
 var _rain_lp := 0.0
 var _rain_amp := 0.0
 var _gear_dip := 0.0
+var _shot_env := 0.0
+var _shot_decay := 0.9993
+var _shot_lp := 0.0
+var _shot_bright := 0.6
+var _moan_amp := 0.0
+var _t_moan := 0.0
+var _moan_phase := 0.0
+var _moan_t := 0.0
+var _moan_lp := 0.0
 var _last_gear := 1
 
 # Cele (wygładzane per próbka).
@@ -57,6 +66,30 @@ func _ready() -> void:
 
 func crash(strength: float) -> void:
 	_crash_env = maxf(_crash_env, clampf(strength / 14.0, 0.25, 1.0))
+
+
+## Wystrzał: krótki, ostry szum z niskim „hukiem” (strzelba dłużej i niżej).
+func gunshot(kind: String) -> void:
+	_shot_env = 1.0
+	match kind:
+		"shotgun":
+			_shot_decay = 0.99955
+			_shot_bright = 0.45
+		"rifle":
+			_shot_decay = 0.9994
+			_shot_bright = 0.75
+		"smg":
+			_shot_decay = 0.9991
+			_shot_bright = 0.8
+		_:
+			_shot_decay = 0.9992
+			_shot_bright = 0.7
+	_crash_env = maxf(_crash_env, 0.18 if kind != "shotgun" else 0.35)
+
+
+## Jęki zombie: 0..1 (blisko = głośniej).
+func set_moan(v: float) -> void:
+	_t_moan = clampf(v, 0.0, 1.0)
 
 
 func _process(_delta: float) -> void:
@@ -153,6 +186,22 @@ func _fill() -> void:
 			_crash_lp += (noise - _crash_lp) * 0.25
 			s += (sin(_crash_phase * TAU) * 0.6 + _crash_lp * 1.6) * _crash_env * 0.7
 			_crash_env *= 0.99965
+		# --- Wystrzał.
+		if _shot_env > 0.001:
+			var sn := _rng.randf() - 0.5
+			_shot_lp += (sn - _shot_lp) * _shot_bright
+			s += _shot_lp * 2.2 * _shot_env
+			_shot_env *= _shot_decay
+		# --- Jęk zombie: niski, chwiejny ton z formantem.
+		_moan_amp += (_t_moan - _moan_amp) * 0.0003
+		if _moan_amp > 0.01:
+			_moan_t += dt
+			var mf := 95.0 + 25.0 * sin(_moan_t * 0.9) + 12.0 * sin(_moan_t * 5.3)
+			_moan_phase = fmod(_moan_phase + mf * dt, 1.0)
+			var saw := 1.0 - _moan_phase * 2.0 + (_rng.randf() - 0.5) * 0.3
+			_moan_lp += (saw - _moan_lp) * 0.06
+			var gate := clampf(0.5 + 0.8 * sin(_moan_t * 0.7 + sin(_moan_t * 0.23) * 3.0), 0.0, 1.0)
+			s += _moan_lp * 0.5 * _moan_amp * gate
 		# --- Szum miasta (brązowy szum, bardzo cicho).
 		var wn := _rng.randf() - 0.5
 		_amb_lp += (wn - _amb_lp) * 0.02

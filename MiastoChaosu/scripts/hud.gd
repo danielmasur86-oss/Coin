@@ -171,6 +171,19 @@ Zbieraj monety, rób misje kurierskie (żółty
 znacznik). Potrącenie przechodnia albo
 kradzież auta = policja. Uciekaj, aż zgubisz
 pościg. Gdy radiowóz cię zablokuje – areszt!"""
+	if main != null and main.ZOMBIE_MODE:
+		l.text = """MIASTO ZOMBIE – sterowanie
+WASD – ruch / jazda   Mysz – kamera   Shift – bieg
+LPM / J / Ctrl – atak, strzał   R – przeładuj
+Q / Tab / kółko – zmiana broni
+F – wsiądź / wysiądź, wejdź, zabierz ocalałego
+Spacja – skok   H – pomoc   Esc – zwolnij mysz
+
+Zaczynasz z nożem. Szukaj skrzynek: zielone –
+broń, żółte – amunicja, białe – apteczki.
+Prowadź ocalałych do strefy bezpiecznej
+(zielony krąg na mapie). Czerwone beczki
+wybuchają – strzelaj w nie przy zombie."""
 	_help.add_child(l)
 	get_tree().create_timer(14.0).timeout.connect(func() -> void: _help.visible = false)
 
@@ -250,6 +263,9 @@ func _layout_buttons() -> void:
 		"interact": Rect2(x0, y0 - 2.0 * r - 24.0, 2.0 * r, 2.0 * r),
 		"help": Rect2(vs.x - 1.6 * r - 260.0, 14.0, 1.6 * r, 1.0 * r),
 	}
+	if main.zmode and main.player_car == null:
+		_buttons["attack"] = Rect2(x0 - 2.0 * r - 24.0, y0 - 2.0 * r - 24.0, 2.0 * r, 2.0 * r)
+		_buttons["weapon"] = Rect2(x0 - 4.0 * r - 48.0, y0 + 0.5 * r, 1.5 * r, 1.5 * r)
 	if _stick_idx == -1:
 		_stick_center = Vector2(370.0, vs.y - 170.0)
 
@@ -308,6 +324,11 @@ func _press_button(btn_name: String, pressed: bool) -> void:
 		"help":
 			if pressed:
 				toggle_help()
+		"attack":
+			main.zmode.touch_fire(pressed)
+		"weapon":
+			if pressed:
+				main.zmode.cycle_weapon()
 
 
 func _draw_touch() -> void:
@@ -316,7 +337,7 @@ func _draw_touch() -> void:
 	if _buttons.is_empty():
 		_layout_buttons()
 	var font := ThemeDB.fallback_font
-	var labels := {"interact": "AUTO", "jump": "SKOK/\nHAMUJ", "sprint": "BIEG", "help": "POMOC"}
+	var labels := {"interact": "AUTO", "jump": "SKOK/\nHAMUJ", "sprint": "BIEG", "help": "POMOC", "attack": "ATAK", "weapon": "BROŃ"}
 	for btn_name: String in _buttons:
 		var r: Rect2 = _buttons[btn_name]
 		var active := _btn_idx.values().has(btn_name)

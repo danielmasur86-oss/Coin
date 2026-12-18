@@ -45,6 +45,8 @@ func _draw() -> void:
 		m = m.clamp(Vector2(8, 8), size - Vector2(8, 8))
 		draw_circle(m, 7.0, Color(1, 0.85, 0.1))
 		draw_arc(m, 7.0, 0, TAU, 16, Color.BLACK, 1.5)
+	if main.zmode:
+		main.zmode.draw_minimap(self, pp)
 	for p in main.police:
 		if is_instance_valid(p):
 			var flash := fmod(_t + p.get_instance_id() % 7 * 0.1, 0.4) < 0.2

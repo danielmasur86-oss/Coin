@@ -82,6 +82,12 @@ func _setup_inputs() -> void:
 	_action("reset_car", [KEY_R], [JOY_BUTTON_BACK])
 	_action("help", [KEY_H, KEY_F1], [JOY_BUTTON_START])
 	_action("pause", [KEY_ESCAPE], [])
+	_action("attack", [KEY_J, KEY_CTRL], [JOY_BUTTON_RIGHT_SHOULDER])
+	_action("next_weapon", [KEY_Q, KEY_TAB], [JOY_BUTTON_LEFT_SHOULDER])
+	_action("reload", [KEY_R], [JOY_BUTTON_B])
+	var mb := InputEventMouseButton.new()
+	mb.button_index = MOUSE_BUTTON_LEFT
+	InputMap.action_add_event("attack", mb)
 
 
 func _action(action_name: String, keys: Array, buttons: Array = [], axes: Array = []) -> void:

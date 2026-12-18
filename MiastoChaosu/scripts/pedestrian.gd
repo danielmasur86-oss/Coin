@@ -7,6 +7,7 @@ signal knocked_down
 
 const Humanoid := preload("res://scripts/humanoid.gd")
 const MeshLib := preload("res://scripts/mesh_lib.gd")
+const Fx := preload("res://scripts/fx.gd")
 
 enum State { WALK, WAIT, CROSS }
 
@@ -29,6 +30,11 @@ var _t := 0.0
 var _knocked := false
 var model: Node3D
 var _joints := {}
+# Tryb zombie: ucieczka przed zombie, podążanie za graczem (ratowanie), zarażenie.
+var zmode = null
+var follower := false
+var _panic_t := 0.0
+var _dead := false
 
 
 func setup(ring_points: Array[Vector3], shirt: Color, start_idx: int, clockwise: bool) -> void:
@@ -79,7 +85,9 @@ static func _shadow_mat() -> StandardMaterial3D:
 
 
 func _physics_process(delta: float) -> void:
-	if _knocked or ring.is_empty():
+	if _knocked or _dead or ring.is_empty():
+		return
+	if zmode != null and _zombie_behaviour(delta):
 		return
 	_look_t -= delta
 	if _look_t <= 0.0:
@@ -252,3 +260,90 @@ func _knock(car: VehicleBody3D) -> void:
 		Game.notify.emit("Potrąciłeś przechodnia!", Color(1, 0.5, 0.4))
 	knocked_down.emit()
 	queue_free()
+
+
+# ---------- Tryb zombie ----------
+
+## Zwraca true, gdy zachowanie zombie-trybu przejęło ruch w tej klatce.
+func _zombie_behaviour(delta: float) -> bool:
+	if follower:
+		var pl: Node3D = zmode.main.get_player_target()
+		var to := pl.global_position - global_position
+		to.y = 0.0
+		var d := to.length()
+		var spd := 0.0
+		if d > 2.6:
+			spd = clampf(d - 1.5, 1.5, 5.5)
+			global_position += to / d * minf(spd * delta, d - 2.5)
+			model.rotation.y = lerp_angle(model.rotation.y, atan2(to.x, to.z), 8.0 * delta)
+		if d > 70.0:
+			follower = false     # zgubił gracza
+			zmode.lost_follower(self)
+		global_position.y = 0.0 if city.on_road(global_position) else city.CURB
+		_t += delta * spd * 4.0
+		Humanoid.animate(_joints, _t, spd / 8.0)
+		zmode.check_rescue(self)
+		return true
+	_panic_t -= delta
+	if _panic_t <= 0.0:
+		_panic_t = 0.35
+		var z = zmode.nearest_zombie(global_position, 10.0)
+		if z != null:
+			# Ucieka wzdłuż chodnika w stronę dalszą od zombie, biegiem.
+			var nxt := ring[posmod(_idx + dir_sign, ring.size())]
+			if nxt.distance_to(z.global_position) < global_position.distance_to(z.global_position):
+				dir_sign = -dir_sign
+				_idx = posmod(_idx + dir_sign, ring.size())
+			speed = 4.3
+			state = State.WALK
+		elif speed > 3.0:
+			speed = randf_range(1.1, 1.8)
+	return false
+
+
+## Gracz zabiera osobę ze sobą.
+func start_follow() -> void:
+	follower = true
+	state = State.WALK
+
+
+## Ugryzienie przez zombie: krew, upadek, po chwili wstaje jako zombie.
+func infect(z: Node3D) -> void:
+	if _dead:
+		return
+	_dead = true
+	set_deferred("monitoring", false)
+	set_deferred("monitorable", false)
+	var dir := (global_position - z.global_position).normalized()
+	Fx.blood_burst(get_parent(), global_position + Vector3(0, 1.4, 0), dir, 30)
+	_fall(dir)
+	if zmode:
+		zmode.human_bitten(self)
+
+
+## Trafiony pociskiem.
+func hit(dmg: float, dir: Vector3, at: Vector3) -> bool:
+	if _dead:
+		return false
+	_dead = true
+	set_deferred("monitoring", false)
+	set_deferred("monitorable", false)
+	Fx.blood_burst(get_parent(), at, dir, 24)
+	_fall(dir)
+	if zmode:
+		zmode.civilian_killed(self)
+	return true
+
+
+func _fall(dir: Vector3) -> void:
+	var tree: AnimationTree = _joints.get("tree")
+	if tree:
+		tree.active = false
+	var fall := Vector3(dir.x, 0, dir.z).normalized()
+	model.rotation.y = atan2(-fall.x, -fall.z)
+	var t := create_tween()
+	t.tween_property(model, "rotation:x", -PI / 2.0 + 0.08, 0.5).set_ease(Tween.EASE_IN)
+	t.parallel().tween_property(model, "position", fall * 0.5 + Vector3(0, 0.12, 0), 0.5)
+	t.tween_callback(func() -> void: Fx.blood_pool(get_parent(), global_position + fall * 0.9, 1.0))
+	t.tween_interval(3.0)
+	t.tween_callback(queue_free)

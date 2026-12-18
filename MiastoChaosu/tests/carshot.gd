@@ -16,6 +16,8 @@ func _run() -> void:
 	main.hud.visible = false
 	var base: Vector3 = main.city.lane_point(Vector2i(3, 1), Vector2i(3, 2), 0.2)
 	var specs := [["sedan", false, Color(0.7, 0.08, 0.08)], ["hatch", false, Color(0.1, 0.25, 0.55)], ["suv", false, Color(0.2, 0.22, 0.24)], ["van", false, Color(0.9, 0.9, 0.9)], ["sports", false, Color(0.95, 0.75, 0.1)], ["sedan", true, Color.WHITE], ["taxi", false, Color.WHITE]]
+	if args.size() > 2 and args[2] == "new":
+		specs = [["kombi", false, Color(0.12, 0.2, 0.42)], ["compact", false, Color(0.5, 0.06, 0.07)], ["pickup", false, Color(0.42, 0.44, 0.47)], ["coupe", false, Color(0.05, 0.05, 0.06)]]
 	var cars := []
 	for i in specs.size():
 		var s: Array = specs[i]

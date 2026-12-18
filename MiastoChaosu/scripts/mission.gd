@@ -14,6 +14,7 @@ var _marker: Node3D
 var _beam_mat: StandardMaterial3D
 var _t := 0.0
 var completed := 0
+var disabled := false     # tryb zombie ma własne zadania
 
 
 func _ready() -> void:
@@ -53,6 +54,8 @@ func _ready() -> void:
 
 
 func marker_position() -> Variant:
+	if disabled:
+		return null
 	if _marker.visible:
 		return _marker.global_position
 	return null
@@ -84,6 +87,9 @@ func _place_far(min_dist: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if disabled:
+		_marker.visible = false
+		return
 	_t += delta
 	_beam_mat.albedo_color.a = 0.25 + 0.12 * sin(_t * 4.0)
 	match state:

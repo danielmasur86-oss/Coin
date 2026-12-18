@@ -14,10 +14,13 @@ const AudioScript := preload("res://scripts/audio.gd")
 const AtmosphereScript := preload("res://scripts/atmosphere.gd")
 const SkidScript := preload("res://scripts/skidmarks.gd")
 const InteriorsScript := preload("res://scripts/interiors.gd")
+const ZombieModeScript := preload("res://scripts/zombie_mode.gd")
+## Tryb „Miasto Zombie” (fabuła, bronie, zombie). false = dawna gra kurierska z policją.
+const ZOMBIE_MODE := true
 
-const TRAFFIC_COUNT := 18
+const TRAFFIC_COUNT := 30
 const PARKED_COUNT := 14
-const PED_COUNT := 70
+const PED_COUNT := 110
 const COIN_COUNT := 45
 const POLICE_BY_LEVEL := [0, 1, 2, 3, 5, 7]
 # Kolory jak na prawdziwej ulicy: dużo srebrnych, szarych, czarnych i białych.
@@ -27,7 +30,8 @@ const CAR_COLORS := [
 	Color(0.12, 0.2, 0.42), Color(0.5, 0.06, 0.07), Color(0.2, 0.28, 0.22), Color(0.55, 0.45, 0.32),
 	Color(0.75, 0.1, 0.08), Color(0.1, 0.35, 0.65),
 ]
-const CAR_KINDS := ["sedan", "sedan", "sedan", "hatch", "hatch", "hatch", "suv", "suv", "van", "sports", "taxi"]
+const CAR_KINDS := ["sedan", "sedan", "hatch", "hatch", "hatch", "suv", "suv", "van", "sports", "taxi",
+	"kombi", "kombi", "compact", "compact", "pickup", "coupe"]
 
 var city: CityScript
 var player: PlayerScript
@@ -54,6 +58,7 @@ var skids: SkidScript
 var _red_cool := 0.0
 var _in_box := false
 var interiors: InteriorsScript
+var zmode: ZombieModeScript = null
 ## Gracz jest we wnętrzu budynku; policja i misje widzą wtedy drzwi, którymi wszedł.
 var indoors := false
 var door_proxy := Node3D.new()
@@ -129,10 +134,19 @@ func _ready() -> void:
 	hud.main = self
 	add_child(hud)
 	mission.text_changed.connect(hud.set_mission_text)
+	if ZOMBIE_MODE:
+		mission.disabled = true
+		zmode = ZombieModeScript.new()
+		zmode.name = "ZombieMode"
+		zmode.main = self
+		add_child(zmode)
+		for p in get_tree().get_nodes_in_group("peds"):
+			p.zmode = zmode
 
 	if not DisplayServer.is_touchscreen_available():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	hud.toast.call_deferred("Witaj w Mieście Chaosu! Wsiądź do czerwonego auta [F]", Color(1, 0.9, 0.5))
+	if not ZOMBIE_MODE:
+		hud.toast.call_deferred("Witaj w Mieście Chaosu! Wsiądź do czerwonego auta [F]", Color(1, 0.9, 0.5))
 
 
 # ---------- Spawning ----------
@@ -186,6 +200,8 @@ func _spawn_ped() -> void:
 	ped.city = city
 	var idx := _rng.randi() % 4
 	ped.setup(ring, Color.from_hsv(_rng.randf(), _rng.randf_range(0.4, 0.9), _rng.randf_range(0.5, 0.95)), (idx + 1) % 4, _rng.randf() < 0.5)
+	ped.zmode = zmode
+	ped.add_to_group("peds")
 	add_child(ped)
 	ped.global_position = ring[idx].lerp(ring[(idx + 1) % 4], _rng.randf())
 	ped.knocked_down.connect(func() -> void: get_tree().create_timer(6.0).timeout.connect(_spawn_ped))
@@ -258,6 +274,8 @@ func respawn_player_car(car: CarScript) -> void:
 
 ## Klawisz F / przycisk AUTO: wnętrze, drzwi budynku albo auto.
 func toggle_car() -> void:
+	if zmode and not indoors and player_car == null and zmode.try_interact():
+		return
 	if indoors:
 		interiors.interact()
 	elif player_car:
@@ -364,7 +382,9 @@ func _process(_delta: float) -> void:
 	else:
 		var near := _nearest_car(4.5)
 		var dr = _nearest_door(2.0)
-		if dr != null:
+		if zmode and zmode.nearest_person(2.6):
+			hud.set_hint("[F] zabierz ocalałego ze sobą" if not hud.touch_enabled else "AUTO: zabierz ocalałego")
+		elif dr != null:
 			var nm: String = interiors.NAMES[dr.kind]
 			hud.set_hint(("[F] wejdź: " if not hud.touch_enabled else "Naciśnij AUTO: ") + nm)
 		elif near:

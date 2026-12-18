@@ -44,6 +44,7 @@ const SKIN_REF := {"survivorFemaleA": Color8(124, 81, 58)}
 const HAIR_REF := {"skaterMaleA": Color8(77, 22, 14), "survivorMaleB": Color8(163, 104, 65), "survivorFemaleA": Color8(34, 25, 21)}
 const CHAR_SHADER := preload("res://shaders/character.gdshader")
 const People := preload("res://scripts/people.gd")
+const ArmPose := preload("res://scripts/arm_pose.gd")
 
 static var _library: AnimationLibrary
 static var _skin_mats := {}
@@ -261,7 +262,7 @@ const PRESETS := {
 ## Buduje postać (stopy na y=0, twarz w stronę +Z): realistyczna osoba MakeHuman (people.gd)
 ## na szkielecie Kenney. Cywile (bez nazwy) dostają losowe ciało, ubranie i fryzurę
 ## w podanych kolorach; nazwane postacie mają stały wygląd. Zwraca dane do animate().
-static func build(root: Node3D, _top: Color, _bottom: Color, _skin: Color, _hair: Color, height: float = 1.78, wide: float = 1.0, skin_name: String = "") -> Dictionary:
+static func build(root: Node3D, _top: Color, _bottom: Color, _skin: Color, _hair: Color, height: float = 1.78, wide: float = 1.0, skin_name: String = "", zombie := false) -> Dictionary:
 	var look: Dictionary
 	if skin_name == "" or not PRESETS.has(skin_name):
 		look = People.random_look(_top, _bottom, _skin, _hair)
@@ -276,6 +277,13 @@ static func build(root: Node3D, _top: Color, _bottom: Color, _skin: Color, _hair
 		look["leg_cut"] = 1.0
 		if not look.has("longhair") or not People.is_female(look["variant"]):
 			look["longhair"] = look.get("longhair", false)
+	if zombie:
+		look["zombie"] = 1.0
+		look["blood_seed"] = randi() % 4
+		look["lipstick"] = 0.0
+		look["longhair"] = look["longhair"] and randf() < 0.6
+		look["top"] = (look["top"] as Color).darkened(0.35)
+		look["bottom"] = (look["bottom"] as Color).darkened(0.3)
 	if People.is_female(look["variant"]):
 		height *= 0.93
 	var body: Node3D = (load(MODEL) as PackedScene).instantiate()
@@ -314,7 +322,9 @@ static func build(root: Node3D, _top: Color, _bottom: Color, _skin: Color, _hair
 	tree.active = true
 	tree.set("parameters/blend/blend_amount", 0.0)
 	tree.set("parameters/scale/scale", 1.0)
-	return {"body": body, "tree": tree, "skin": skin_name, "look": look}
+	var arms := ArmPose.new()
+	(body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D).add_child(arms)
+	return {"body": body, "tree": tree, "skin": skin_name, "look": look, "arms": arms}
 
 
 ## phase – nieużywane (animacja sama się przesuwa), amount 0..1 – jak szybko (0 = stoi, 1 = bieg).

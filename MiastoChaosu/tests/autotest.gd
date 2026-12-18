@@ -145,29 +145,109 @@ func _run() -> void:
 	await _wait(0.5)
 	_check(Game.night < 0.05, "dzień o 13:00 (night=%.2f)" % Game.night)
 
-	# Pościg
-	Game.add_wanted(3)
-	var max_chasing := 0
-	for i in 6:
-		await _wait(2.0)
-		var ch := 0
+	if main.zmode:
+		await _zombie_tests()
+	else:
+		# Pościg
+		Game.add_wanted(3)
+		var max_chasing := 0
+		for i in 6:
+			await _wait(2.0)
+			var ch := 0
+			for p in main.police:
+				if is_instance_valid(p) and p.mode == p.Mode.POLICE:
+					ch += 1
+			max_chasing = maxi(max_chasing, ch)
+			print("   t=%ds gwiazdki=%d radiowozy=%d gracz=%s" % [(i + 1) * 2, Game.wanted, main.police.size(), main.player.global_position])
+		var chasing := 0
+		var closest := INF
 		for p in main.police:
 			if is_instance_valid(p) and p.mode == p.Mode.POLICE:
-				ch += 1
-		max_chasing = maxi(max_chasing, ch)
-		print("   t=%ds gwiazdki=%d radiowozy=%d gracz=%s" % [(i + 1) * 2, Game.wanted, main.police.size(), main.player.global_position])
-	var chasing := 0
-	var closest := INF
-	for p in main.police:
-		if is_instance_valid(p) and p.mode == p.Mode.POLICE:
-			chasing += 1
-			closest = minf(closest, p.global_position.distance_to(main.player.global_position))
-	_check(max_chasing >= 2, "radiowozy w pościgu: maks. %d (teraz %d, najbliższy %.0f m, gwiazdki %d)" % [max_chasing, chasing, closest, Game.wanted])
-	await _wait(15.0)
-	print("   gwiazdki po 27 s stania w miejscu: %d (0 = złapany)" % Game.wanted)
+				chasing += 1
+				closest = minf(closest, p.global_position.distance_to(main.player.global_position))
+		_check(max_chasing >= 2, "radiowozy w pościgu: maks. %d (teraz %d, najbliższy %.0f m, gwiazdki %d)" % [max_chasing, chasing, closest, Game.wanted])
+		await _wait(15.0)
+		print("   gwiazdki po 27 s stania w miejscu: %d (0 = złapany)" % Game.wanted)
 
 	# Misja i monety
-	_check(main.mission.marker_position() != null or main.mission.state == 2, "misja aktywna, stan=%d" % main.mission.state)
+	if not main.zmode:
+		_check(main.mission.marker_position() != null or main.mission.state == 2, "misja aktywna, stan=%d" % main.mission.state)
 	print("   pieniądze: $%d, auta: %d" % [Game.money, get_tree().get_nodes_in_group("cars").size()])
 	print("WYNIK: ", "WSZYSTKO OK" if ok else "SĄ BŁĘDY")
 	get_tree().quit(0 if ok else 1)
+
+
+## Tryb zombie: zombie się pojawiają, broń zabija, zombie gryzie, skrzynki, ratowanie, beczki.
+func _zombie_tests() -> void:
+	var zm = main.zmode
+	var pl = main.player
+	await _wait(6.0)
+	_check(zm.zombies.size() >= 3, "zombie w mieście: %d" % zm.zombies.size())
+	# Broń: pistolet, zombie 6 m przed graczem.
+	zm.owned["pistol"] = true
+	zm.reserve["pistol"] = 48
+	zm._equip("pistol")
+	await _wait(1.6)
+	var cam := get_viewport().get_camera_3d()
+	var fwd: Vector3 = -cam.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var z = zm.spawn_zombie(pl.global_position + fwd * 6.0 + Vector3(0, 0.3, 0))
+	await _wait(0.5)
+	var k0: int = zm.kills
+	for i in 14:
+		if z.is_dead():
+			break
+		zm.attack()
+		await _wait(0.3)
+	_check(z.is_dead() and zm.kills > k0, "pistolet zabija zombie (zabite: %d, amunicja %d/%d)" % [zm.kills, zm.mag["pistol"], zm.reserve["pistol"]])
+	# Nóż.
+	zm._equip("knife")
+	var z2 = zm.spawn_zombie(pl.global_position + fwd * 1.3 + Vector3(0, 0.3, 0))
+	await _wait(0.3)
+	for i in 8:
+		if z2.is_dead():
+			break
+		zm.attack()
+		await _wait(0.55)
+	_check(z2.is_dead(), "nóż zabija zombie")
+	# Zombie gryzie gracza.
+	var h0: float = zm.health
+	var z3 = zm.spawn_zombie(pl.global_position + fwd * 1.5 + Vector3(0, 0.3, 0))
+	for i in 12:
+		await _wait(0.5)
+		if zm.health < h0:
+			break
+	print("   zombie: stan %d, cel %s, odległość %.2f" % [z3.state, str(z3.target), z3.global_position.distance_to(pl.global_position)])
+	_check(zm.health < h0, "zombie atakuje gracza: zdrowie %.0f -> %.0f" % [h0, zm.health])
+	z3.hit(500.0, fwd, z3.global_position + Vector3(0, 1, 0))
+	zm.health = 100.0
+	# Skrzynka z bronią.
+	var n0: int = zm.owned.size()
+	var crate: Node3D = null
+	for c in zm._crates:
+		if c.get_meta("kind") == "weapon":
+			crate = c
+			break
+	pl.global_position = crate.global_position + Vector3(0, 0.4, 0)
+	await _wait(0.6)
+	_check(zm.owned.size() > n0, "skrzynka daje broń: %s" % str(zm.owned.keys()))
+	# Ratowanie ocalałego.
+	var ped: Node3D = null
+	for p in get_tree().get_nodes_in_group("peds"):
+		if not p._dead:
+			ped = p
+			break
+	pl.global_position = ped.global_position + Vector3(1.0, 0.3, 0)
+	await _wait(0.3)
+	_check(zm.try_interact(), "ocalały idzie za graczem")
+	pl.global_position = zm.safe_pos + Vector3(1.0, 0.4, 0)
+	ped.global_position = zm.safe_pos + Vector3(3.0, 0.2, 0)
+	await _wait(1.0)
+	_check(zm.rescued >= 1, "uratowano w strefie bezpiecznej: %d (ped valid=%s follower=%s dead=%s dist=%.1f)" % [zm.rescued, is_instance_valid(ped), ped.follower if is_instance_valid(ped) else false, ped._dead if is_instance_valid(ped) else false, ped.global_position.distance_to(zm.safe_pos) if is_instance_valid(ped) else -1.0])
+	# Wybuchowa beczka.
+	var b0: int = zm.barrels_blown
+	zm._blow_barrel(zm._barrels[0])
+	await _wait(0.5)
+	_check(zm.barrels_blown > b0, "beczka wybucha")
+	print("   rozdział: %d, zabite %d, uratowani %d" % [zm.chapter, zm.kills, zm.rescued])

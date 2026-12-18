@@ -24,6 +24,10 @@ const SPECS := {
 	"suv": {"mass": 1900.0, "accel": 4.6, "vmax": 50.0, "wz": 1.45, "track": 0.90},
 	"van": {"mass": 2300.0, "accel": 3.4, "vmax": 40.0, "wz": 1.70, "track": 0.90},
 	"sports": {"mass": 1300.0, "accel": 8.0, "vmax": 72.0, "wz": 1.35, "track": 0.84},
+	"kombi": {"mass": 1450.0, "accel": 4.8, "vmax": 50.0, "wz": 1.4, "track": 0.82},
+	"compact": {"mass": 1000.0, "accel": 4.2, "vmax": 44.0, "wz": 1.15, "track": 0.78},
+	"pickup": {"mass": 2100.0, "accel": 4.4, "vmax": 46.0, "wz": 1.6, "track": 0.9},
+	"coupe": {"mass": 1350.0, "accel": 6.5, "vmax": 64.0, "wz": 1.3, "track": 0.84},
 }
 
 const CarModel := preload("res://scripts/car_model.gd")
@@ -221,6 +225,8 @@ func _model_file() -> String:
 			return "van" if randf() < 0.65 else "delivery"
 		"sports":
 			return "sedan-sports"
+		"kombi", "compact", "pickup", "coupe":
+			return kind
 	return "sedan"
 
 
@@ -837,3 +843,33 @@ func _update_player_fx(_delta: float) -> void:
 		elif (cp - (_skid_last[i] as Vector3)).length() > 0.35:
 			skids.add_segment(_skid_last[i], cp, 0.55 if Game.wetness < 0.5 else 0.25)
 			_skid_last[i] = cp
+
+
+# ---------- Tryb zombie: ostrzał i wraki ----------
+
+## Trafienie pociskiem: dziury (małe wgniecenia), dym, a po zniszczeniu wybuch.
+func shot(dmg: float, at: Vector3) -> void:
+	if wrecked:
+		return
+	damage = minf(100.0, damage + dmg * 0.22)
+	var ld: Vector3 = global_basis.inverse() * (at - global_position)
+	if ld.length() > 0.1:
+		_dent(ld, Vector3(ld.x, 0, ld.z).normalized(), 0.015)
+	_update_damage_fx()
+	if wrecked:
+		var zm = main.get("zmode") if main else null
+		if zm:
+			zm.explode(global_position + Vector3(0, 0.6, 0), 7.0, 200.0)
+		apply_central_impulse(Vector3(randf_range(-1, 1), 6.0, randf_range(-1, 1)) * mass * 0.9)
+		apply_torque_impulse(Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * mass * 2.0)
+
+
+## Spalony wrak na starcie gry (bez wybuchu): ciemny lakier, zgaszone światła.
+func wreck_silently() -> void:
+	damage = 100.0
+	wrecked = true
+	if _mat:
+		_mat.set_shader_parameter("head_on", 0.0)
+		_mat.set_shader_parameter("tail_on", 0.0)
+		_mat.set_shader_parameter("burnt", 1.0)
+	set_meta("burnt", true)

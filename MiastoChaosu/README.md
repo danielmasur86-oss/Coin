@@ -1,6 +1,6 @@
 # Miasto Chaosu – prototyp gry 3D z otwartym miastem (Godot 4.5)
 
-Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta, zbierasz monety, robisz misje kurierskie i uciekasz przed policją. Całe miasto, auta i postacie powstają w kodzie, więc projekt nie potrzebuje żadnych plików graficznych.
+Gra akcji z widokiem zza pleców, w otwartym mieście. Od wersji 13 domyślnie działa **tryb fabularny „Miasto Zombie”**: ratujesz ludzi i siebie przed zombie, zaczynając tylko z nożem. Poprzedni tryb (kradzież aut, misje kurierskie, ucieczka przed policją) można przywrócić, ustawiając `ZOMBIE_MODE := false` w `scripts/main.gd`. Całe miasto, auta i postacie powstają w kodzie, więc projekt nie potrzebuje żadnych plików graficznych.
 
 ![Pieszo](screenshots/1_pieszo.png)
 ![Pościg](screenshots/3_poscig.png)
@@ -12,9 +12,9 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
 | Miasto | 6×6 kwartałów: budynki z oknami świecącymi o zachodzie słońca, 3 parki z fontannami, latarnie, pasy i przejścia dla pieszych |
 | Fizyka | **Jolt Physics**: od Godota 4.4 jest wbudowany, włączony w `project.godot` |
 | Auta | `VehicleBody3D` z zawieszeniem, tylnym napędem i hamulcem ręcznym do driftu |
-| Ruch uliczny | 18 aut AI jeździ prawym pasem po grafie skrzyżowań (AStar2D) i hamuje przed przeszkodą |
+| Ruch uliczny | 30 aut AI jeździ prawym pasem po grafie skrzyżowań (AStar2D) i hamuje przed przeszkodą |
 | Policja | Gwiazdki 1–5 (więcej radiowozów przy wyższym poziomie). Radiowozy wyznaczają trasę do gracza i taranują. Gdy staniesz obok radiowozu przez 3 s, dostajesz areszt i mandat 25%. Gwiazdka znika po 12 s poza zasięgiem wzroku policji |
-| Piesi | 70 osób chodzi po chodnikach. Potrącenie zamienia ich w ciało fizyczne i daje gwiazdkę |
+| Piesi | 110 osób chodzi po chodnikach. Potrącenie zamienia ich w ciało fizyczne i daje gwiazdkę |
 | Misje | Kurier: odbierz paczkę z żółtego znacznika i dowieź ją na czas. Nagroda zależy od tego, ile czasu zostało |
 | Interfejs | Pieniądze, gwiazdki, minimapa, prędkościomierz, podpowiedzi, sterowanie dotykowe na telefonie |
 
@@ -108,6 +108,19 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
 - Jak to zbudować od nowa: `tools/build_people.py` (Python + numpy; morfing, przeniesienie na szkielet Kenney, warstwy ubrań i włosów) zapisuje JSON, a `tools/convert_people.gd` zamienia go na `assets/people/people.res`.
 - Ograniczenia: skóra i ubrania są malowane w shaderze (bez tekstur ze zdjęć ani mapy normalnych), włosy to powłoka i „zasłona” z pasmami, a nie prawdziwe pasma włosów, a ubrania nie mają fałd. Mimika nie działa (twarz jest nieruchoma), a animacje są tylko trzy. Z bliska to wciąż wyraźnie postać z gry, nie fotorealistyczny człowiek.
 
+### Miasto Zombie – fabuła, broń, krew i ogień (wersja 13)
+- **Fabuła w 6 rozdziałach:** (1) znajdź broń w skrzynce, (2) doprowadź 3 ocalałych do strefy bezpiecznej, (3) zabij 40 zombie, (4) nocą uratuj 10 osób, (5) wysadź 3 czerwone beczki przy gniazdach zombie, (6) epilog i wolna gra. Cel rozdziału widać u góry ekranu, a na minimapie są skrzynki, beczki, strefa bezpieczna i zombie.
+- **Start tylko z nożem.** Po mieście leży 16 skrzynek: z bronią, z amunicją i apteczki (+40 zdrowia). Pustą skrzynkę uzupełnia się po 25 s.
+- **Broń:** nóż, pistolet, strzelba (śrut), pistolet maszynowy i karabin. Każda ma inne obrażenia, szybkostrzelność, rozrzut, magazynek i czas przeładowania. Strzał w głowę zadaje 2,6× więcej obrażeń. Jest lekkie wspomaganie celowania, a postać trzyma broń w dłoniach (jedną albo dwiema rękami) i celuje tam, gdzie patrzy kamera.
+- **Zombie:** szaro-zielona skóra, zapadnięte oczy, żyły, podarte i zakrwawione ubrania. Chodzą powoli z wyciągniętymi rękami, a część biega (nocą więcej). Gdy cię zauważą, gonią i gryzą. Ugryziony przechodzień zamienia się w zombie. W dzień jest ich do 16, nocą do 26. Słychać jęki.
+- **Ocalali:** przechodnie uciekają przed zombie. Klawisz F przy człowieku sprawia, że idzie za tobą (za każdego uratowanego +$100). Zombie mogą ich ugryźć po drodze.
+- **Krew i ogień:** krew tryska przy każdym trafieniu (krople i czerwona mgiełka). Pod zabitymi zostają kałuże, a ciała leżą 25 s. Płonące wraki aut i beczki dają płomienie, dym i migające światło. Czerwone beczki wybuchają, rozrzucając zombie, i mogą odpalić sąsiednie. Auto podziurawione kulami też w końcu wybucha. Zombie da się rozjechać autem.
+- **Wejście na chodnik bez skakania:** postać sama wchodzi na krawężniki i niskie stopnie (do 35 cm).
+- **Większy ruch:** 30 aut na ulicach (było 18) i 110 przechodniów (było 70). Doszły 4 nowe rodzaje nadwozi: kombi, małe auto miejskie, pickup i coupé.
+- **Śmierć:** budzisz się w strefie bezpiecznej z połową amunicji i bez części pieniędzy.
+- **Zasoby z GitHub:** przejrzałem repozytorium [beep2bleep/FreeAssetsByKenneyNLandQuaternius](https://github.com/beep2bleep/FreeAssetsByKenneyNLandQuaternius) z paczkami Quaternius (CC0): zombie, bronie FPS, auta, budynki. Do gry nic z niego nie weszło. Modele broni są przygotowane pod widok z pierwszej osoby i jednolicie szare, a auta i budynki są low-poly, więc wyglądałyby gorzej niż obecne. Broń, zombie i nowe auta są więc generowane w kodzie, a zombie korzystają z ciał MakeHuman.
+- **Ograniczenia:** nie ma ragdolla (zombie przewracają się prostą animacją), a SI zombie jest prosta (bez omijania przeszkód). Broń to proste bryły, a krew na ścianach się nie zostaje (są tylko kałuże na ziemi). Ogień to cząsteczki, a nie symulacja. Nowych map miast nie dodałem: miasto jest nadal generowane z tej samej siatki 6×6.
+
 ## Licencje zasobów
 - Meble: [Kenney – Furniture Kit](https://kenney.nl/assets/furniture-kit), CC0 (`assets/interior/furniture/License-Kenney-FurnitureKit.txt`).
 - Produkty w sklepie, butelki, szklanki i jedzenie w barze: [Kenney – Food Kit](https://kenney.nl/assets/food-kit), CC0 (`assets/interior/food/License-Kenney-FoodKit.txt`).
@@ -121,9 +134,9 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
 
 ## Sterowanie
 
-- **Komputer:** WASD – ruch / jazda, mysz – kamera, Shift – bieg, Spacja – skok / hamulec ręczny, F – wsiądź / wysiądź / wejdź do budynku, R – postaw auto na koła, H – pomoc, Esc – zwolnij mysz.
-- **Pad:** lewa gałka, triggery (gaz / hamulec), A, X, Y.
-- **Telefon:** gałka po lewej, przyciski AUTO / SKOK / BIEG po prawej, przeciąganie ekranu obraca kamerę.
+- **Komputer:** WASD – ruch / jazda, mysz – kamera, Shift – bieg, Spacja – skok / hamulec ręczny, F – wsiądź / wysiądź / wejdź do budynku / zabierz ocalałego, lewy przycisk myszy, J albo Ctrl – atak / strzał, Q, Tab albo kółko myszy – zmiana broni, R – przeładuj (w aucie: postaw auto na koła), H – pomoc, Esc – zwolnij mysz.
+- **Pad:** lewa gałka, triggery (gaz / hamulec), A, X, Y, RB – atak, LB – zmiana broni, B – przeładowanie.
+- **Telefon:** gałka po lewej, przyciski AUTO / SKOK / BIEG / ATAK / BROŃ po prawej, przeciąganie ekranu obraca kamerę.
 
 ## Uruchomienie
 
@@ -150,6 +163,12 @@ scripts/player.gd      – postać gracza
 scripts/pedestrian.gd  – piesi
 scripts/mission.gd     – misje kurierskie
 scripts/coin.gd        – monety
+scripts/zombie_mode.gd – tryb Miasto Zombie: rozdziały, zdrowie, broń, skrzynki, beczki, strefa bezpieczna
+scripts/zombie.gd      – zombie (SI, ugryzienia, trafienia, śmierć)
+scripts/weapons.gd     – dane i modele broni oraz skrzynek
+scripts/arm_pose.gd    – ułożenie rąk (celowanie, nóż, ręce zombie) i broń w dłoni
+scripts/fx.gd          – krew, kałuże, ogień, dym, wybuchy, błysk z lufy
+shaders/blood_pool.gdshader – kałuża krwi
 scripts/hud.gd, ui/    – interfejs, minimapa, gwiazdki, sterowanie dotykowe
 shaders/building_model.gdshader – elewacje i okna budynków z modeli
 shaders/tree_leaves.gdshader – liście drzew (kolor, wiatr, deszcz, prześwitywanie)
@@ -170,7 +189,7 @@ web/                   – eksport wersji przeglądarkowej
 godot --headless --fixed-fps 60 --path . res://tests/autotest.tscn
 ```
 
-Test sprawdza, czy auta AI jeżdżą i nie przewracają się, czy gracz chodzi, wsiada do auta, przyspiesza i hamuje, oraz czy policja rusza w pościg.
+Test sprawdza, czy auta AI jeżdżą i nie przewracają się, czy gracz chodzi, wchodzi na krawężnik, wsiada do auta, przyspiesza i hamuje. W trybie zombie sprawdza też, czy zombie się pojawiają, giną od noża i pistoletu i gryzą gracza, czy skrzynka daje broń, czy ocalały idzie za graczem i zostaje uratowany oraz czy beczka wybucha. Zrzuty trybu zombie: `res://tests/zombieshot.tscn -- <prefiks>`.
 
 ## Co dalej (pomysły)
 

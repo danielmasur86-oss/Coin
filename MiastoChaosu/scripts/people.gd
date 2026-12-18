@@ -79,7 +79,7 @@ static func _q(c: Color) -> String:
 
 
 static func _mat(part: int, look: Dictionary) -> ShaderMaterial:
-	var key := str(part) + "|"
+	var key := str(part) + "|" + ("z%d|" % look.get("blood_seed", 0) if look.get("zombie", 0.0) > 0.0 else "")
 	match part:
 		0:
 			key += _q(look["skin"]) + _q(look["hair"]) + _q(look["eyes"]) + str(look["lipstick"]) + str(look["age"])
@@ -108,6 +108,8 @@ static func _mat(part: int, look: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("stripes", 1.0 if look["stripes"] else 0.0)
 	m.set_shader_parameter("lipstick", look["lipstick"])
 	m.set_shader_parameter("age", look["age"])
+	m.set_shader_parameter("zombie", look.get("zombie", 0.0))
+	m.set_shader_parameter("blood_seed", float(look.get("blood_seed", 0)) * 13.7)
 	_mats[key] = m
 	return m
 
