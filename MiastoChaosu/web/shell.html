@@ -3,41 +3,86 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Miasto Chaosu</title>
-<meta name="claude:search" content="Miasto Chaosu to prototyp gry 3D z otwartym miastem, zbudowany w silniku Godot. Gracz chodzi po mieście, kradnie auta, zbiera monety, wykonuje misje kurierskie i ucieka przed pościgiem policji. Działa w przeglądarce z klawiaturą i myszą albo dotykiem na telefonie. Gra akcji typu sandbox z widokiem zza pleców.">
+<title>Bite City – Save them. Save yourself.</title>
+<meta name="claude:search" content="Bite City to gra akcji 3D o mieście opanowanym przez zombie, zbudowana w silniku Godot. Zaczynasz tylko z nożem, szukasz skrzynek z bronią, amunicją i apteczkami, ratujesz ocalałych i prowadzisz ich do strefy bezpiecznej. Fabuła w sześciu rozdziałach, dzień i noc, auta, krew i ogień. Działa w przeglądarce z klawiaturą i myszą albo dotykiem na telefonie.">
 <link rel="icon" type="image/png" href="index.icon.png">
 <style>
-html,body{margin:0;height:100%;background:#120c1c;color:#fff;overflow:hidden;touch-action:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root{--blood:#c3121b;--blood2:#7a0710;--ink:#0b0708;--bone:#efe6dc;--ash:#b6a9a0}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--bone);overflow:hidden;touch-action:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #canvas{display:block;width:100%;height:100%}
 #canvas:focus{outline:none}
-#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;
-background:linear-gradient(180deg,#233a7a 0%,#7a3f6e 45%,#f08a4b 78%,#2a1a24 78.2%,#1a1220 100%)}
-#intro h1{margin:0;font-size:clamp(40px,9vw,84px);line-height:1;letter-spacing:-1px;text-shadow:0 4px 0 #000,0 0 30px rgba(255,170,80,.6)}
-#intro p{margin:0;max-width:560px;font-size:16px;line-height:1.5;color:#ffe9d6}
-#city{position:absolute;left:0;right:0;bottom:22%;height:28%;pointer-events:none;opacity:.9}
-#play{font:700 22px system-ui,sans-serif;padding:16px 46px;border:0;border-radius:40px;background:#ffd23f;color:#1a1220;cursor:pointer;box-shadow:0 6px 0 #9a6a00;min-height:44px}
-#play:disabled{opacity:.6;cursor:default}
-#play:focus-visible{outline:3px solid #fff;outline-offset:3px}
-#bar{width:min(360px,80vw);height:10px;border-radius:6px;background:rgba(0,0,0,.45);overflow:hidden;display:none}
-#fill{height:100%;width:0;background:#ffd23f}
-#msg{font-size:14px;color:#ffe9d6;min-height:20px}
-.keys{font-size:14px;color:#ffd9c0;opacity:.95}
-#intro>*:not(#city){position:relative}
+#intro{position:fixed;inset:0;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;
+background:radial-gradient(ellipse 60% 45% at 72% 22%,rgba(170,20,20,.35),transparent 70%),linear-gradient(180deg,#120a0d 0%,#1d0d10 45%,#3a1210 70%,#0b0708 100%)}
+#moon{position:absolute;right:6%;top:6%;width:clamp(90px,15vw,180px);aspect-ratio:1;border-radius:50%;
+background:radial-gradient(circle at 38% 35%,#e8806a,#a2241c 55%,#5a0d0c);box-shadow:0 0 80px 20px rgba(190,30,20,.35)}
+#city{position:absolute;left:0;right:0;bottom:0;height:46%;width:100%;pointer-events:none}
+.fog{position:absolute;left:-50%;width:200%;height:30%;bottom:8%;pointer-events:none;opacity:.5;
+background:radial-gradient(ellipse 25% 60% at 20% 60%,rgba(200,170,160,.18),transparent 70%),radial-gradient(ellipse 30% 50% at 60% 50%,rgba(200,170,160,.14),transparent 70%),radial-gradient(ellipse 20% 60% at 90% 60%,rgba(200,170,160,.16),transparent 70%);
+animation:drift 40s linear infinite}
+.fog.b{bottom:0;opacity:.35;animation-duration:65s;animation-direction:reverse}
+@keyframes drift{to{transform:translateX(25%)}}
+.glow{position:absolute;bottom:18%;width:30%;height:30%;border-radius:50%;background:radial-gradient(circle,rgba(255,110,30,.35),transparent 65%);animation:flick 2.6s ease-in-out infinite alternate;pointer-events:none}
+@keyframes flick{0%{opacity:.6}40%{opacity:1}70%{opacity:.75}100%{opacity:.95}}
+#panel{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;max-width:720px}
+.kicker{font:600 13px/1 system-ui,sans-serif;letter-spacing:.35em;text-transform:uppercase;color:var(--ash)}
+#intro h1{margin:0;font-family:Impact,"Arial Black","Franklin Gothic Heavy",sans-serif;font-weight:900;font-size:clamp(48px,min(13vw,17vh),140px);line-height:.9;letter-spacing:.02em;
+color:var(--bone);text-shadow:0 3px 0 #000,0 0 40px rgba(200,20,20,.45)}
+#intro h1 span{color:var(--blood);text-shadow:0 3px 0 #000,0 0 30px rgba(230,30,30,.6)}
+#drips{width:min(520px,80vw);height:34px;margin-top:-12px}
+.tag{margin:0;font:italic 600 clamp(17px,2.4vw,22px)/1.3 Georgia,"Times New Roman",serif;color:#f2d2c6}
+.lead{margin:0;max-width:540px;font-size:16px;line-height:1.55;color:var(--ash)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:2px 0 4px}
+.chips span{font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid rgba(239,230,220,.18);background:rgba(0,0,0,.35);color:var(--bone)}
+#play{font:800 22px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:18px 56px;border:0;border-radius:6px;cursor:pointer;min-height:44px;color:#fff;
+background:linear-gradient(180deg,#d8222b,#8e0a12);box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 8px 0 #4a0408,0 12px 30px rgba(200,20,20,.45);transition:transform .12s,filter .12s}
+#play:hover{filter:brightness(1.12);transform:translateY(-1px)}
+#play:active{transform:translateY(4px);box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 4px 0 #4a0408}
+#play:disabled{opacity:.6;cursor:default;transform:none}
+#play:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#bar{width:min(360px,80vw);height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;display:none}
+#fill{height:100%;width:0;background:linear-gradient(90deg,#7a0710,#e02a2a)}
+#msg{font-size:14px;color:var(--ash);min-height:20px}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(640px,92vw);text-align:left}
+.keys div{background:rgba(0,0,0,.45);border:1px solid rgba(239,230,220,.1);border-radius:8px;padding:10px 14px;font-size:13px;line-height:1.6;color:var(--ash)}
+.keys b{display:block;color:var(--bone);font-size:12px;letter-spacing:.15em;text-transform:uppercase;margin-bottom:2px}
+kbd{font:600 11px system-ui,sans-serif;padding:1px 6px;border-radius:4px;background:#2a1c1c;border:1px solid #4a3434;color:var(--bone)}
+@media (max-height:560px){#panel{gap:9px}.kicker{display:none}.keys{grid-template-columns:1fr;width:min(520px,92vw)}.keys div:first-child{display:none}#play{padding:14px 48px}.lead,.chips{display:none}#drips{height:22px}.keys div{padding:6px 10px;line-height:1.45}}
+@media (max-width:520px){.keys{grid-template-columns:1fr}.keys div:first-child{display:none}}
+@media (pointer:coarse){.keys{grid-template-columns:1fr;width:min(520px,92vw)}.keys div:first-child{display:none}}
+@media (prefers-reduced-motion:reduce){.fog,.glow{animation:none}}
 </style>
 </head>
 <body>
 <canvas id="canvas" tabindex="0"></canvas>
 <div id="intro">
+<div id="moon" aria-hidden="true"></div>
+<div class="glow" style="left:8%" aria-hidden="true"></div>
+<div class="glow" style="left:58%;animation-delay:1.1s" aria-hidden="true"></div>
 <svg id="city" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
-<g fill="#1a1220"><rect x="0" y="40" width="30" height="60"/><rect x="34" y="20" width="26" height="80"/><rect x="64" y="50" width="22" height="50"/><rect x="90" y="8" width="34" height="92"/><rect x="128" y="35" width="24" height="65"/><rect x="156" y="55" width="30" height="45"/><rect x="190" y="15" width="28" height="85"/><rect x="222" y="42" width="34" height="58"/><rect x="260" y="0" width="24" height="100"/><rect x="288" y="30" width="30" height="70"/><rect x="322" y="52" width="26" height="48"/><rect x="352" y="22" width="48" height="78"/></g>
-<g fill="#ffcf7a"><rect x="96" y="18" width="4" height="4"/><rect x="110" y="30" width="4" height="4"/><rect x="40" y="34" width="4" height="4"/><rect x="198" y="26" width="4" height="4"/><rect x="266" y="12" width="4" height="4"/><rect x="274" y="40" width="4" height="4"/><rect x="360" y="34" width="4" height="4"/><rect x="380" y="50" width="4" height="4"/><rect x="230" y="55" width="4" height="4"/><rect x="296" y="44" width="4" height="4"/></g>
+<g fill="#160c0e"><rect x="0" y="34" width="28" height="66"/><rect x="31" y="14" width="24" height="86"/><rect x="58" y="44" width="20" height="56"/><rect x="82" y="4" width="32" height="96"/><polygon points="96,4 98,0 100,4"/><rect x="118" y="30" width="22" height="70"/><rect x="143" y="50" width="28" height="50"/><rect x="174" y="12" width="26" height="88"/><rect x="204" y="38" width="32" height="62"/><rect x="240" y="2" width="22" height="98"/><rect x="266" y="26" width="28" height="74"/><rect x="298" y="48" width="24" height="52"/><rect x="326" y="18" width="40" height="82"/><rect x="370" y="40" width="30" height="60"/></g>
+<g fill="#ff9a4a" opacity=".85"><rect x="38" y="24" width="3" height="3"/><rect x="90" y="16" width="3" height="3"/><rect x="104" y="40" width="3" height="3"/><rect x="182" y="22" width="3" height="3"/><rect x="246" y="10" width="3" height="3"/><rect x="334" y="30" width="3" height="3"/></g>
+<g fill="#5a1210" opacity=".7"><rect x="250" y="30" width="3" height="3"/><rect x="214" y="48" width="3" height="3"/><rect x="350" y="52" width="3" height="3"/></g>
+<g fill="#050304"><path d="M0 100 L0 86 Q40 80 80 86 T160 84 T240 87 T320 83 T400 86 L400 100Z"/>
+<path d="M60 87 l1-9 1 3 1-6 1 5 1-2 1 9z"/><path d="M68 86 l1-7 1 2 1-5 1 4 1-1 0 7z"/>
+<path d="M150 85 l2-10 1 3 1-7 1 6 1-3 1 11z"/><path d="M290 84 l1-8 1 2 1-6 1 5 1-1 1 8z"/><path d="M300 84 l1-6 1 2 1-4 1 3 0 5z"/></g>
 </svg>
-<h1>Miasto Chaosu</h1>
-<p>Prototyp gry 3D z otwartym miastem. Kradnij auta, zbieraj monety, rób misje kurierskie i uciekaj przed policją.</p>
+<div class="fog" aria-hidden="true"></div>
+<div class="fog b" aria-hidden="true"></div>
+<div id="panel">
+<div class="kicker">Dzień 1 po wybuchu epidemii</div>
+<h1>BITE <span>CITY</span></h1>
+<svg id="drips" viewBox="0 0 520 34" preserveAspectRatio="none" aria-hidden="true"><path fill="#c3121b" d="M40 0 H480 V3 Q470 3 468 8 Q466 20 462 8 Q458 3 420 4 Q414 5 412 14 Q410 30 405 14 Q402 5 330 4 Q322 4 320 9 Q318 18 314 9 Q310 4 250 4 Q244 4 242 12 Q240 34 235 12 Q232 4 170 4 Q162 5 160 10 Q158 22 154 10 Q150 4 100 4 Q92 4 90 8 Q88 16 85 8 Q82 3 40 3Z"/></svg>
+<p class="tag">Save them. Save yourself.</p>
+<p class="lead">Miasto padło. Masz tylko nóż. Szukaj broni i apteczek, ratuj ocalałych i prowadź ich do strefy bezpiecznej, zanim zapadnie noc.</p>
+<div class="chips"><span>6 rozdziałów fabuły</span><span>5 rodzajów broni</span><span>Dzień i noc</span><span>Auta i otwarte miasto</span></div>
 <button id="play" type="button">Graj</button>
 <div id="bar"><div id="fill"></div></div>
 <div id="msg"></div>
-<div class="keys">Komputer: WASD, mysz, F – auto, Spacja – skok / ręczny, H – pomoc<br>Telefon: gałka po lewej, przyciski po prawej, przeciągnij ekran = kamera. Najlepiej poziomo.</div>
+<div class="keys">
+<div><b>Komputer</b><kbd>WASD</kbd> ruch · <kbd>Mysz</kbd> kamera · <kbd>LPM</kbd> atak<br><kbd>Q</kbd> broń · <kbd>R</kbd> przeładuj · <kbd>F</kbd> auto / ocalały · <kbd>H</kbd> pomoc</div>
+<div><b>Telefon</b>Gałka po lewej, przyciski ATAK, BROŃ i AUTO po prawej, przeciągnij ekran, by obrócić kamerę. Najlepiej poziomo.</div>
+</div>
+</div>
 </div>
 <script type="text/plain" id="pck">@@PCK@@</script>
 <script src="index.js"></script>

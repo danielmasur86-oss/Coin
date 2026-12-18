@@ -172,7 +172,7 @@ znacznik). Potrącenie przechodnia albo
 kradzież auta = policja. Uciekaj, aż zgubisz
 pościg. Gdy radiowóz cię zablokuje – areszt!"""
 	if main != null and main.ZOMBIE_MODE:
-		l.text = """MIASTO ZOMBIE – sterowanie
+		l.text = """BITE CITY – sterowanie
 WASD – ruch / jazda   Mysz – kamera   Shift – bieg
 LPM / J / Ctrl – atak, strzał   R – przeładuj
 Q / Tab / kółko – zmiana broni

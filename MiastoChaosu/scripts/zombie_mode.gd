@@ -72,7 +72,7 @@ func _ready() -> void:
 
 func _intro() -> void:
 	main.hud.toast("Epidemia. Miasto pełne zombie. Masz tylko nóż. Ratuj ludzi i siebie!", Color(1, 0.5, 0.4))
-	main.hud.big_message("MIASTO ZOMBIE", Color(0.85, 0.1, 0.08))
+	main.hud.big_message("BITE CITY", Color(0.85, 0.1, 0.08))
 
 
 func is_night() -> bool:

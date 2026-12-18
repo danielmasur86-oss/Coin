@@ -473,7 +473,7 @@ func _computer() -> void:
 
 
 func _view() -> void:
-	Game.notify.emit("Całe Miasto Chaosu jak na dłoni.", Color(0.8, 0.9, 1.0))
+	Game.notify.emit("Całe miasto jak na dłoni.", Color(0.8, 0.9, 1.0))
 
 
 # ---------- Budowa ----------

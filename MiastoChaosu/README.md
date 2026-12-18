@@ -1,4 +1,6 @@
-# Miasto Chaosu – prototyp gry 3D z otwartym miastem (Godot 4.5)
+# Bite City – gra 3D o mieście zombie (Godot 4.5)
+
+*Save them. Save yourself.* Projekt powstał jako „Miasto Chaosu” (folder `MiastoChaosu`).
 
 Gra akcji z widokiem zza pleców, w otwartym mieście. Od wersji 13 domyślnie działa **tryb fabularny „Miasto Zombie”**: ratujesz ludzi i siebie przed zombie, zaczynając tylko z nożem. Poprzedni tryb (kradzież aut, misje kurierskie, ucieczka przed policją) można przywrócić, ustawiając `ZOMBIE_MODE := false` w `scripts/main.gd`. Całe miasto, auta i postacie powstają w kodzie, więc projekt nie potrzebuje żadnych plików graficznych.
 
@@ -107,6 +109,9 @@ Gra akcji z widokiem zza pleców, w otwartym mieście. Od wersji 13 domyślnie d
 - Siatki mają gotowe uproszczone wersje (LOD), więc dalecy przechodnie są lżejsi.
 - Jak to zbudować od nowa: `tools/build_people.py` (Python + numpy; morfing, przeniesienie na szkielet Kenney, warstwy ubrań i włosów) zapisuje JSON, a `tools/convert_people.gd` zamienia go na `assets/people/people.res`.
 - Ograniczenia: skóra i ubrania są malowane w shaderze (bez tekstur ze zdjęć ani mapy normalnych), włosy to powłoka i „zasłona” z pasmami, a nie prawdziwe pasma włosów, a ubrania nie mają fałd. Mimika nie działa (twarz jest nieruchoma), a animacje są tylko trzy. Z bliska to wciąż wyraźnie postać z gry, nie fotorealistyczny człowiek.
+
+### Bite City – nowa nazwa i menu (wersja 14)
+- Gra nazywa się teraz **Bite City** i ma hasło „Save them. Save yourself.”. W przeglądarce startuje z nowym menu: czerwony księżyc, płonące miasto, mgła, krwawy napis i przycisk GRAJ. Opis sterowania jest dopasowany do komputera albo telefonu (`web/shell.html`).
 
 ### Miasto Zombie – fabuła, broń, krew i ogień (wersja 13)
 - **Fabuła w 6 rozdziałach:** (1) znajdź broń w skrzynce, (2) doprowadź 3 ocalałych do strefy bezpiecznej, (3) zabij 40 zombie, (4) nocą uratuj 10 osób, (5) wysadź 3 czerwone beczki przy gniazdach zombie, (6) epilog i wolna gra. Cel rozdziału widać u góry ekranu, a na minimapie są skrzynki, beczki, strefa bezpieczna i zombie.
