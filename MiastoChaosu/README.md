@@ -110,6 +110,31 @@ Gra akcji z widokiem zza pleców, w otwartym mieście. Od wersji 13 domyślnie d
 - Jak to zbudować od nowa: `tools/build_people.py` (Python + numpy; morfing, przeniesienie na szkielet Kenney, warstwy ubrań i włosów) zapisuje JSON, a `tools/convert_people.gd` zamienia go na `assets/people/people.res`.
 - Ograniczenia: skóra i ubrania są malowane w shaderze (bez tekstur ze zdjęć ani mapy normalnych), włosy to powłoka i „zasłona” z pasmami, a nie prawdziwe pasma włosów, a ubrania nie mają fałd. Mimika nie działa (twarz jest nieruchoma), a animacje są tylko trzy. Z bliska to wciąż wyraźnie postać z gry, nie fotorealistyczny człowiek.
 
+### Jakość grafiki i Android (wersja 15)
+- **Ustawienie jakości grafiki: Niska / Średnia / Wysoka.** Zmienia się klawiszem G albo F2, a na telefonie przyciskiem GRAFIKA. Gra zapamiętuje wybór, a telefony startują od średniej.
+
+  | | Niska | Średnia | Wysoka |
+  |---|---|---|---|
+  | Rozdzielczość 3D | 60% | 80% | 100% |
+  | Cienie słońca | brak | 70 m | 160 m |
+  | Poświata i filtr obrazu | nie | tak | tak |
+  | Wygładzanie (MSAA) | nie | nie | 2× |
+  | Przechodnie / auta | 45 / 14 | 80 / 22 | 110 / 30 |
+  | Zombie dzień / noc | 10 / 16 | 13 / 21 | 16 / 26 |
+
+  W teście na komputerze bez karty graficznej niska jakość renderuje klatkę około 5 razy szybciej niż wysoka.
+- **Eksport na Androida (Google Play):** w `export_presets.cfg` jest gotowe ustawienie „Android”: pakiet `com.bitecity.game`, plik AAB, ARM 32 i 64 bit, poziomo, pełny ekran, bez dodatkowych uprawnień. Jest też ikona z odgryzionym księżycem (`assets/icon/`, generator `tools/gen_icon.py`) i kompresja tekstur ETC2/ASTC dla telefonów.
+
+#### Jak zbudować plik dla Google Play
+1. Zainstaluj Godot 4.5.1 z szablonami eksportu (*Editor → Manage Export Templates*), JDK 17 i Android SDK (najprościej Android Studio; potrzebne są `platform-tools`, `build-tools` 35 i `platforms;android-35`).
+2. W Godocie: *Editor → Editor Settings → Export → Android*: wskaż folder Android SDK i JDK.
+3. *Project → Install Android Build Template* (folder `android/` nie jest w repozytorium, bo ma ~200 MB).
+4. Utwórz własny klucz do podpisywania i **trzymaj go bezpiecznie, poza repozytorium**:
+   `keytool -genkeypair -v -keystore bitecity-upload.keystore -alias bitecity -keyalg RSA -keysize 2048 -validity 10000`
+5. *Project → Export → Android*: w polach *Keystore → Release* wpisz ścieżkę, alias i hasło, potem *Export Project* → `BiteCity.aab`.
+6. W Google Play Console wgraj AAB do testu zamkniętego (nowe konta prywatne: 12 testerów przez 14 dni).
+- Jeśli nazwa pakietu `com.bitecity.game` będzie zajęta, zmień ją w ustawieniach eksportu przed pierwszym wgraniem, bo później nie da się jej zmienić.
+
 ### Bite City – nowa nazwa i menu (wersja 14)
 - Gra nazywa się teraz **Bite City** i ma hasło „Save them. Save yourself.”. W przeglądarce startuje z nowym menu: czerwony księżyc, płonące miasto, mgła, krwawy napis i przycisk GRAJ. Opis sterowania jest dopasowany do komputera albo telefonu (`web/shell.html`).
 

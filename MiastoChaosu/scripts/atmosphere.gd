@@ -42,6 +42,7 @@ func _ready() -> void:
 	post_mat = ShaderMaterial.new()
 	post_mat.shader = preload("res://shaders/post.gdshader")
 	rect.material = post_mat
+	post_mat.set_meta("rect", rect)
 	pl.add_child(rect)
 	add_child(pl)
 	sky_mat = ShaderMaterial.new()
@@ -94,6 +95,22 @@ func _ready() -> void:
 		_lamps.append(l)
 	_make_rain()
 	_apply(true)
+	_apply_quality(Game.quality)
+	Game.quality_changed.connect(_apply_quality)
+
+
+## Ustawienia grafiki zależne od jakości (niska / średnia / wysoka).
+func _apply_quality(ql: int) -> void:
+	var vp := get_viewport()
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = [0.6, 0.8, 1.0][ql]
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X][ql]
+	sun.shadow_enabled = ql > 0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if ql == 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = [40.0, 70.0, 160.0][ql]
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][ql], true)
+	env.glow_enabled = ql > 0
+	(post_mat.get_meta("rect") as CanvasItem).visible = ql > 0
 
 
 func _make_rain() -> void:

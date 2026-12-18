@@ -66,6 +66,7 @@ var door_proxy := Node3D.new()
 
 func _ready() -> void:
 	_rng.randomize()
+	Game.quality_changed.connect(_on_quality_changed)
 	atmosphere = AtmosphereScript.new()
 	atmosphere.main = self
 	add_child(atmosphere)
@@ -108,11 +109,11 @@ func _ready() -> void:
 		var pc := _spawn_car(Transform3D(tt.basis, tt.origin + Vector3(0, 0.8, 0)), _random_color(), false, _random_kind())
 		pc.park()
 
-	for i in TRAFFIC_COUNT:
+	for i in Game.traffic_count():
 		_spawn_traffic_car(false)
 	for i in 2:
 		_spawn_traffic_car(true)
-	for i in PED_COUNT:
+	for i in Game.ped_count():
 		_spawn_ped()
 	for i in COIN_COUNT:
 		var coin := CoinScript.new()
@@ -194,6 +195,8 @@ func _spawn_traffic_car(is_police: bool) -> void:
 
 
 func _spawn_ped() -> void:
+	if get_tree().get_nodes_in_group("peds").size() >= Game.ped_count():
+		return
 	var b: Vector2i = city.random_block()
 	var ring: Array[Vector3] = city.block_ring(b)
 	var ped: PedScript = PedScript.new()
@@ -205,6 +208,30 @@ func _spawn_ped() -> void:
 	add_child(ped)
 	ped.global_position = ring[idx].lerp(ring[(idx + 1) % 4], _rng.randf())
 	ped.knocked_down.connect(func() -> void: get_tree().create_timer(6.0).timeout.connect(_spawn_ped))
+
+
+## Zmiana jakości w trakcie gry: dopasuj liczbę przechodniów i aut.
+func _on_quality_changed(_q: int) -> void:
+	var peds := get_tree().get_nodes_in_group("peds")
+	var extra := peds.size() - Game.ped_count()
+	for p in peds:
+		if extra <= 0:
+			break
+		if p.follower or p._dead:
+			continue
+		p.remove_from_group("peds")
+		p.queue_free()
+		extra -= 1
+	for i in maxi(0, -extra):
+		_spawn_ped()
+	var cut := traffic.size() - Game.traffic_count()
+	for c in traffic.duplicate():
+		if cut <= 0:
+			break
+		if is_instance_valid(c) and c.mode == c.Mode.TRAFFIC and c != player_car:
+			traffic.erase(c)
+			c.queue_free()
+			cut -= 1
 
 
 func _spawn_police_chaser() -> void:
@@ -372,6 +399,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_car()
 	elif event.is_action_pressed("help"):
 		hud.toggle_help()
+	elif event.is_action_pressed("quality"):
+		Game.cycle_quality()
 
 
 func _process(_delta: float) -> void:
@@ -405,7 +434,7 @@ func _physics_process(delta: float) -> void:
 			if is_instance_valid(c) and c.mode == c.Mode.TRAFFIC:
 				alive_t.append(c)
 		traffic = alive_t
-		if traffic.size() < TRAFFIC_COUNT:
+		if traffic.size() < Game.traffic_count():
 			_spawn_traffic_car(false)
 
 

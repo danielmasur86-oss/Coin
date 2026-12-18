@@ -4,6 +4,12 @@ extends Node
 signal money_changed(value: int)
 signal wanted_changed(value: int)
 signal notify(text: String, color: Color)
+signal quality_changed(value: int)
+
+## Jakość grafiki: 0 niska, 1 średnia, 2 wysoka (zapisywana w user://settings.cfg).
+const QUALITY_NAMES := ["Niska", "Średnia", "Wysoka"]
+const SETTINGS_PATH := "user://settings.cfg"
+var quality := 2
 
 const MAX_WANTED := 5
 ## Ile sekund poza zasięgiem wzroku policji, żeby zgubić jedną gwiazdkę.
@@ -22,6 +28,43 @@ var _seen_timer := 0.0
 
 func _ready() -> void:
 	_setup_inputs()
+	quality = default_quality()
+	var cf := ConfigFile.new()
+	if cf.load(SETTINGS_PATH) == OK:
+		quality = clampi(int(cf.get_value("graphics", "quality", quality)), 0, 2)
+
+
+## Telefony (aplikacja albo przeglądarka na telefonie) startują ze średnią jakością.
+func default_quality() -> int:
+	if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"):
+		return 1
+	return 2
+
+
+func set_quality(value: int) -> void:
+	quality = clampi(value, 0, 2)
+	var cf := ConfigFile.new()
+	cf.set_value("graphics", "quality", quality)
+	cf.save(SETTINGS_PATH)
+	quality_changed.emit(quality)
+
+
+func cycle_quality() -> void:
+	set_quality((quality + 1) % 3)
+	notify.emit("Grafika: %s" % QUALITY_NAMES[quality], Color(0.85, 0.9, 1.0))
+
+
+## Wybiera wartość zależnie od jakości: q(niska, średnia, wysoka).
+func q(low: Variant, mid: Variant, high: Variant) -> Variant:
+	return [low, mid, high][quality]
+
+
+func traffic_count() -> int:
+	return q(14, 22, 30)
+
+
+func ped_count() -> int:
+	return q(45, 80, 110)
 
 
 func _process(delta: float) -> void:
@@ -85,6 +128,7 @@ func _setup_inputs() -> void:
 	_action("attack", [KEY_J, KEY_CTRL], [JOY_BUTTON_RIGHT_SHOULDER])
 	_action("next_weapon", [KEY_Q, KEY_TAB], [JOY_BUTTON_LEFT_SHOULDER])
 	_action("reload", [KEY_R], [JOY_BUTTON_B])
+	_action("quality", [KEY_F2, KEY_G], [])
 	var mb := InputEventMouseButton.new()
 	mb.button_index = MOUSE_BUTTON_LEFT
 	InputMap.action_add_event("attack", mb)

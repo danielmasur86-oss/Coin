@@ -355,7 +355,7 @@ func _respawn() -> void:
 
 func _manage_zombies() -> void:
 	var pl: Node3D = main.get_player_target()
-	var want := ZOMBIES_NIGHT if is_night() else ZOMBIES_DAY
+	var want: int = Game.q(16, 21, ZOMBIES_NIGHT) if is_night() else Game.q(10, 13, ZOMBIES_DAY)
 	var alive: Array = []
 	for z in zombies:
 		if is_instance_valid(z) and not z.is_dead():

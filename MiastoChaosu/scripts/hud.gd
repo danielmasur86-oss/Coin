@@ -177,7 +177,7 @@ WASD – ruch / jazda   Mysz – kamera   Shift – bieg
 LPM / J / Ctrl – atak, strzał   R – przeładuj
 Q / Tab / kółko – zmiana broni
 F – wsiądź / wysiądź, wejdź, zabierz ocalałego
-Spacja – skok   H – pomoc   Esc – zwolnij mysz
+Spacja – skok   H – pomoc   G – grafika   Esc – mysz
 
 Zaczynasz z nożem. Szukaj skrzynek: zielone –
 broń, żółte – amunicja, białe – apteczki.
@@ -261,7 +261,8 @@ func _layout_buttons() -> void:
 		"jump": Rect2(x0, y0, 2.0 * r, 2.0 * r),
 		"sprint": Rect2(x0 - 2.0 * r - 24.0, y0, 2.0 * r, 2.0 * r),
 		"interact": Rect2(x0, y0 - 2.0 * r - 24.0, 2.0 * r, 2.0 * r),
-		"help": Rect2(vs.x - 1.6 * r - 260.0, 14.0, 1.6 * r, 1.0 * r),
+		"help": Rect2(vs.x - 1.6 * r - 20.0, 132.0, 1.6 * r, 1.0 * r),
+		"quality": Rect2(vs.x - 3.6 * r - 36.0, 132.0, 2.0 * r, 1.0 * r),
 	}
 	if main.zmode and main.player_car == null:
 		_buttons["attack"] = Rect2(x0 - 2.0 * r - 24.0, y0 - 2.0 * r - 24.0, 2.0 * r, 2.0 * r)
@@ -324,6 +325,9 @@ func _press_button(btn_name: String, pressed: bool) -> void:
 		"help":
 			if pressed:
 				toggle_help()
+		"quality":
+			if pressed:
+				Game.cycle_quality()
 		"attack":
 			main.zmode.touch_fire(pressed)
 		"weapon":
@@ -337,12 +341,12 @@ func _draw_touch() -> void:
 	if _buttons.is_empty():
 		_layout_buttons()
 	var font := ThemeDB.fallback_font
-	var labels := {"interact": "AUTO", "jump": "SKOK/\nHAMUJ", "sprint": "BIEG", "help": "POMOC", "attack": "ATAK", "weapon": "BROŃ"}
+	var labels := {"interact": "AUTO", "jump": "SKOK/\nHAMUJ", "sprint": "BIEG", "help": "POMOC", "quality": "GRAFIKA", "attack": "ATAK", "weapon": "BROŃ"}
 	for btn_name: String in _buttons:
 		var r: Rect2 = _buttons[btn_name]
 		var active := _btn_idx.values().has(btn_name)
 		var c := r.get_center()
-		if btn_name == "help":
+		if btn_name == "help" or btn_name == "quality":
 			_touch_draw.draw_rect(r, Color(1, 1, 1, 0.25 if active else 0.15))
 		else:
 			_touch_draw.draw_circle(c, r.size.x / 2.0, Color(1, 1, 1, 0.35 if active else 0.18))
