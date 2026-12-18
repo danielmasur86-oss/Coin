@@ -98,12 +98,23 @@ Gra akcji z widokiem zza pleców, w otwartym mieście: chodzisz, kradniesz auta,
 - Ograniczenia: auta to wciąż uproszczone bryły bez wnętrza kabiny, a renderer przeglądarkowy (Compatibility) nie ma odbić w czasie rzeczywistym ani okluzji otoczenia – do poziomu dużych gier AAA tym sposobem się nie dojdzie.
 - Modele aut Kenney nadal są w projekcie (części przy rozbiciu, `PROCEDURAL := false` w `car_model.gd` przywraca stare auta).
 
+### Realistyczni ludzie z twarzami (wersja 12)
+- **Nowe ciała z MakeHuman** (siatka i cele morfingu na licencji CC0, z projektu [MPFB2 / MakeHuman](https://github.com/makehumancommunity/mpfb2)). Siedem wariantów: przeciętny, wysportowany, tęgi i starszy mężczyzna oraz przeciętna, szczupła i tęga kobieta, z różnym wzrostem, budową i rysami twarzy (europejskie, afrykańskie, azjatyckie).
+- **Twarze**: prawdziwy kształt nosa, ust, oczu i uszu, gałki oczne z tęczówką i źrenicą (kolor oczu losowany), rzęsy, zaróżowione usta (czasem szminka), ciemniejsze powieki, brwi w kolorze włosów, u starszych bledsze usta.
+- **Ubranie** to dopasowana warstwa nad skórą: koszulka z krótkim albo długim rękawem (czasem w paski), spodnie albo szorty, buty, u części kobiet długa spódnica. Kolory jak wcześniej losowane dla każdej osoby.
+- **Fryzury**: krótkie włosy na głowie z nierówną linią czoła, łysienie u części starszych mężczyzn, długie włosy u większości kobiet.
+- Szkielet i animacje (stanie, chód, bieg) nadal pochodzą z Kenney – kości są przeliczone na proporcje MakeHuman, a ugięcie kolan w animacjach zmniejszone, żeby postacie stały prosto.
+- Siatki mają gotowe uproszczone wersje (LOD), więc dalecy przechodnie są lżejsi.
+- Jak to zbudować od nowa: `tools/build_people.py` (Python + numpy; morfing, przeniesienie na szkielet Kenney, warstwy ubrań i włosów) zapisuje JSON, a `tools/convert_people.gd` zamienia go na `assets/people/people.res`.
+- Ograniczenia: skóra i ubrania są malowane w shaderze (bez tekstur ze zdjęć ani mapy normalnych), włosy to powłoka i „zasłona” z pasmami, a nie prawdziwe pasma włosów, a ubrania nie mają fałd. Mimika nie działa (twarz jest nieruchoma), a animacje są tylko trzy. Z bliska to wciąż wyraźnie postać z gry, nie fotorealistyczny człowiek.
+
 ## Licencje zasobów
 - Meble: [Kenney – Furniture Kit](https://kenney.nl/assets/furniture-kit), CC0 (`assets/interior/furniture/License-Kenney-FurnitureKit.txt`).
 - Produkty w sklepie, butelki, szklanki i jedzenie w barze: [Kenney – Food Kit](https://kenney.nl/assets/food-kit), CC0 (`assets/interior/food/License-Kenney-FoodKit.txt`).
 - Budynki: [Kenney – City Kit (Commercial)](https://kenney.nl/assets/city-kit-commercial), CC0 (`assets/buildings/License-Kenney-CityKitCommercial.txt`).
 - Drzewa: proceduralne (`scripts/tree_gen.gd`), tekstury liści wygenerowane własnym skryptem (`tools/gen_leaves.py`).
 - Auta i części: [Kenney – Car Kit](https://kenney.nl/assets/car-kit), CC0 (`assets/vehicles/License-Kenney-CarKit.txt`).
+- Ciała ludzi: [MakeHuman / MPFB2](https://github.com/makehumancommunity/mpfb2) – siatka bazowa, cele morfingu, szkielet „game engine” z wagami i maski ust i powiek, CC0 (`assets/people/LICENSE-MakeHuman-assets-CC0.md`); przetworzone narzędziem `tools/build_people.py`.
 - Postacie i animacje: [Kenney – Animated Characters](https://kenney.nl/assets/animated-characters-1) (autor Kay Lousberg), CC0 (`assets/characters/License-Kenney-AnimatedCharacters.txt`); proporcje przeliczane w kodzie, odcień skóry w `survivorFemaleA.png` zmieniony.
 - Tekstury: [ambientCG](https://ambientcg.com), CC0 1.0, w wersji przygotowanej przez repozytorium `itz019/tls-textures` (`assets/textures/SOURCE-ambientCG.md`).
 - Kod gry: własny.
@@ -129,6 +140,9 @@ scripts/car.gd         – samochód: gracz / ruch uliczny / radiowóz
 scripts/car_model.gd   – model auta: proceduralny (car_gen.gd) albo GLB Kenney, podział na lakier/szyby/światła
 scripts/car_gen.gd     – proceduralne nadwozia, felgi i opony
 scripts/humanoid.gd    – postać z kośćmi i animacją (piesi i gracz)
+scripts/people.gd      – realistyczne ciała MakeHuman: warianty, losowy wygląd, materiały
+shaders/person.gdshader – skóra, oczy, ubrania i włosy postaci
+tools/build_people.py, tools/convert_people.gd – budowanie assets/people/people.res
 scripts/building_gen.gd – generator kamienic i bloków
 scripts/street_details.gd – detale ulic (znaki, przystanki, rowery…)
 assets/                – modele 3D, skóry postaci, tekstury (licencje w podfolderach)

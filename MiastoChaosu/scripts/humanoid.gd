@@ -43,6 +43,7 @@ const BODY_TYPES := [
 const SKIN_REF := {"survivorFemaleA": Color8(124, 81, 58)}
 const HAIR_REF := {"skaterMaleA": Color8(77, 22, 14), "survivorMaleB": Color8(163, 104, 65), "survivorFemaleA": Color8(34, 25, 21)}
 const CHAR_SHADER := preload("res://shaders/character.gdshader")
+const People := preload("res://scripts/people.gd")
 
 static var _library: AnimationLibrary
 static var _skin_mats := {}
@@ -64,9 +65,35 @@ static func _get_library() -> AnimationLibrary:
 				best = an
 		var copy: Animation = best.duplicate(true)
 		copy.loop_mode = Animation.LOOP_LINEAR
+		_straighten(copy, 0.3 if key == "idle" else 0.72, 0.2 if key == "idle" else 0.5)
 		_library.add_animation(key, copy)
 		sc.free()
 	return _library
+
+
+## Animacje z paczki mają mocno ugięte kolana (pasują do krępych postaci). Dla ludzkich proporcji
+## zmniejszamy ugięcie nóg (f) i podnosimy biodra (hip = ile zostaje z obniżenia).
+static func _straighten(a: Animation, f: float, hip: float) -> void:
+	var m: Node = (load(MODEL) as PackedScene).instantiate()
+	var sk: Skeleton3D = m.find_child("Skeleton3D", true, false)
+	for t in a.get_track_count():
+		var bn := str(a.track_get_path(t)).get_slice(":", 1)
+		var bi := sk.find_bone(bn)
+		if bi < 0:
+			continue
+		var rest := sk.get_bone_rest(bi)
+		if a.track_get_type(t) == Animation.TYPE_ROTATION_3D and (bn.ends_with("UpLeg") or bn.ends_with("Leg") or bn.ends_with("Foot") or bn == "Hips"):
+			var rq := rest.basis.get_rotation_quaternion()
+			for k in a.track_get_key_count(t):
+				var q: Quaternion = a.track_get_key_value(t, k)
+				var d: Quaternion = rq.inverse() * q
+				a.track_set_key_value(t, k, rq * Quaternion.IDENTITY.slerp(d, f))
+		elif a.track_get_type(t) == Animation.TYPE_POSITION_3D and bn == "HipsCtrl":
+			for k in a.track_get_key_count(t):
+				var v: Vector3 = a.track_get_key_value(t, k)
+				v.z = rest.origin.z - (rest.origin.z - v.z) * hip
+				a.track_set_key_value(t, k, v)
+	m.free()
 
 
 ## Materiał skóry; tone/hair = kolory docelowe (alfa 0 = bez zmian), hue = obrót barwy ubrań.
@@ -221,39 +248,43 @@ static func model_height() -> float:
 	return _shaped.get("height", MODEL_HEIGHT)
 
 
-## Buduje postać (stopy na y=0, twarz w stronę +Z). Kolory są ignorowane – wygląd daje skóra
-## (skin_name; pusta = losowa skóra cywila). Zwraca dane do animate().
+## Wygląd postaci z nazwą (gracz, ludzie we wnętrzach): stały wariant ciała i ubranie.
+const PRESETS := {
+	"criminalMaleA": {"variant": "m_avg", "sleeve": 1.0, "shoes": Color(0.07, 0.06, 0.06)},
+	"survivorFemaleA": {"variant": "f_avg", "top": Color(0.18, 0.42, 0.46), "bottom": Color(0.16, 0.17, 0.22), "skin": Color(0.55, 0.38, 0.28), "hair": Color(0.06, 0.04, 0.03), "longhair": true},
+	"survivorMaleB": {"variant": "m_heavy", "top": Color(0.42, 0.33, 0.24), "bottom": Color(0.2, 0.2, 0.22), "skin": Color(0.86, 0.66, 0.54), "hair": Color(0.35, 0.22, 0.12)},
+	"skaterFemaleA": {"variant": "f_slim", "top": Color(0.68, 0.18, 0.28), "bottom": Color(0.12, 0.13, 0.2), "skin": Color(0.9, 0.72, 0.6), "hair": Color(0.12, 0.07, 0.04), "longhair": true},
+	"skaterMaleA": {"variant": "m_fit", "top": Color(0.18, 0.28, 0.6), "bottom": Color(0.25, 0.25, 0.27), "skin": Color(0.42, 0.28, 0.2), "hair": Color(0.04, 0.03, 0.03)},
+}
+
+
+## Buduje postać (stopy na y=0, twarz w stronę +Z): realistyczna osoba MakeHuman (people.gd)
+## na szkielecie Kenney. Cywile (bez nazwy) dostają losowe ciało, ubranie i fryzurę
+## w podanych kolorach; nazwane postacie mają stały wygląd. Zwraca dane do animate().
 static func build(root: Node3D, _top: Color, _bottom: Color, _skin: Color, _hair: Color, height: float = 1.78, wide: float = 1.0, skin_name: String = "") -> Dictionary:
-	# Cywile (bez podanej skóry) dostają losowy strój, budowę, odcień skóry, włosy i kolory ubrań.
-	var civilian := skin_name == ""
-	var btype := 0
-	var mat: Material
-	if civilian:
-		skin_name = CIVILIAN_SKINS[randi() % CIVILIAN_SKINS.size()]
-		if skin_name.contains("Female"):
-			height *= 0.94
-		var r := randf()
-		btype = 0 if r < 0.4 else (1 if r < 0.65 else (2 if r < 0.85 else 3))
-		var tone := Color(_skin.r, _skin.g, _skin.b, 1.0)
-		var hue := float(randi() % 8) / 8.0
-		mat = _skin_material(skin_name, tone, Color(_hair.r, _hair.g, _hair.b, 1.0), hue)
+	var look: Dictionary
+	if skin_name == "" or not PRESETS.has(skin_name):
+		look = People.random_look(_top, _bottom, _skin, _hair)
 	else:
-		mat = _skin_material(skin_name)
+		var st := randi()
+		seed(hash(skin_name))
+		look = People.random_look(_top, _bottom, _skin, _hair, 1 if People.is_female(PRESETS[skin_name]["variant"]) else 0)
+		seed(st)
+		for k in PRESETS[skin_name]:
+			look[k] = PRESETS[skin_name][k]
+		look["skirt"] = false
+		look["leg_cut"] = 1.0
+		if not look.has("longhair") or not People.is_female(look["variant"]):
+			look["longhair"] = look.get("longhair", false)
+	if People.is_female(look["variant"]):
+		height *= 0.93
 	var body: Node3D = (load(MODEL) as PackedScene).instantiate()
-	var shaped := _get_shaped(body, btype)
-	var s := height / float(shaped["height"])
+	var info := People.apply(body, look)
+	var s := height / float(info["height"])
 	body.scale = Vector3(s * wide, s, s * wide)
-	body.position.y = float(shaped["lift"]) * s
+	body.position.y = -float(info["min_y"]) * s
 	root.add_child(body)
-	var sk: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0]
-	var rests: Array[Transform3D] = shaped["rests"]
-	for i in rests.size():
-		sk.set_bone_rest(i, rests[i])
-	sk.reset_bone_poses()
 	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
-		mi.mesh = shaped["mesh"]
-		mi.skin = shaped["skin"]
-		mi.material_override = mat
 		mi.visibility_range_end = 80.0
 
 	var ap := AnimationPlayer.new()
@@ -283,7 +314,7 @@ static func build(root: Node3D, _top: Color, _bottom: Color, _skin: Color, _hair
 	tree.active = true
 	tree.set("parameters/blend/blend_amount", 0.0)
 	tree.set("parameters/scale/scale", 1.0)
-	return {"body": body, "tree": tree, "skin": skin_name}
+	return {"body": body, "tree": tree, "skin": skin_name, "look": look}
 
 
 ## phase – nieużywane (animacja sama się przesuwa), amount 0..1 – jak szybko (0 = stoi, 1 = bieg).
